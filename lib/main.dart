@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:portaldata/splash.dart';
 
 void main() {
   runApp(const MainApp());
@@ -10,9 +11,21 @@ class MainApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      home: Scaffold(
-        body: SizedBox.shrink(),
+      debugShowCheckedModeBanner: false,
+      home: SplashGate(
+        child: HomePage(),
       ),
+    );
+  }
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: SizedBox.shrink(),
     );
   }
 }
