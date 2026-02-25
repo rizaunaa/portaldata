@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:portaldata/display/peminjaman.dart';
+import 'package:portaldata/display/status_peminjaman_dialog.dart';
 import 'package:portaldata/display/tambahpinjam.dart';
 import 'package:portaldata/servis/peminjaman_service.dart';
 import 'package:portaldata/splash.dart';
@@ -77,7 +78,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _onTapItem(PeminjamanItem item) async {
-    final shouldUpdate = await _showStatusDialog(item);
+    final shouldUpdate = await showStatusPeminjamanDialog(context, item);
     if (shouldUpdate != true) return;
 
     final updated = item.copyWith(status: 'Dikembalikan');
@@ -89,54 +90,6 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _items[index] = updated;
     });
-  }
-
-  Future<bool?> _showStatusDialog(PeminjamanItem item) {
-    bool sudahDikembalikan = item.sudahDikembalikan;
-    return showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setStateDialog) {
-            return AlertDialog(
-              title: const Text('Status Peminjaman'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${item.nama} - ${item.barang}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 12),
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Sudah dikembalikan'),
-                    value: sudahDikembalikan,
-                    onChanged: (value) {
-                      setStateDialog(() {
-                        sudahDikembalikan = value ?? false;
-                      });
-                    },
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Batal'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, sudahDikembalikan),
-                  child: const Text('Simpan'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
   }
 
   @override
