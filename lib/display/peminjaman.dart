@@ -25,16 +25,39 @@ class PeminjamanList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return const Center(
-        child: Text(
-          'Belum ada data peminjaman',
-          style: TextStyle(fontSize: 16, color: Colors.black54),
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 42,
+              color: Color(0xFF94A3B8),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Belum ada data peminjaman',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF64748B),
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Tekan tombol + untuk menambahkan data baru',
+              style: TextStyle(
+                fontSize: 13,
+                color: Color(0xFF94A3B8),
+              ),
+            ),
+          ],
         ),
       );
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
       itemCount: items.length,
       separatorBuilder: (_, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
@@ -44,12 +67,32 @@ class PeminjamanList extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF7F7F7),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE3E3E3)),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8ECF2)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D0F172A),
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEFF6FF),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  color: Color(0xFF2563EB),
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,8 +100,9 @@ class PeminjamanList extends StatelessWidget {
                     Text(
                       item.nama,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -66,7 +110,7 @@ class PeminjamanList extends StatelessWidget {
                       '${item.barang} - ${item.tanggal}',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Colors.black54,
+                        color: Color(0xFF64748B),
                       ),
                     ),
                   ],

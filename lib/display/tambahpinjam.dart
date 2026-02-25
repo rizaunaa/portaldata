@@ -2,20 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:portaldata/display/peminjaman.dart';
 
 Future<PeminjamanItem?> showTambahPinjamDialog(BuildContext context) {
-  return showDialog<PeminjamanItem>(
+  return showModalBottomSheet<PeminjamanItem>(
     context: context,
-    builder: (_) => const TambahPinjamDialog(),
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => const _TambahPinjamSheet(),
   );
 }
 
-class TambahPinjamDialog extends StatefulWidget {
-  const TambahPinjamDialog({super.key});
+class _TambahPinjamSheet extends StatefulWidget {
+  const _TambahPinjamSheet();
 
   @override
-  State<TambahPinjamDialog> createState() => _TambahPinjamDialogState();
+  State<_TambahPinjamSheet> createState() => _TambahPinjamSheetState();
 }
 
-class _TambahPinjamDialogState extends State<TambahPinjamDialog> {
+class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _barangController = TextEditingController();
@@ -29,9 +31,13 @@ class _TambahPinjamDialogState extends State<TambahPinjamDialog> {
     super.dispose();
   }
 
+  String? _required(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Wajib diisi';
+    return null;
+  }
+
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-
     Navigator.of(context).pop(
       PeminjamanItem(
         nama: _namaController.text.trim(),
@@ -41,62 +47,122 @@ class _TambahPinjamDialogState extends State<TambahPinjamDialog> {
     );
   }
 
-  String? _required(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Wajib diisi';
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Tambah Pinjam'),
-      content: SizedBox(
-        width: 360,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _namaController,
-                decoration: const InputDecoration(
-                  labelText: 'Nama Peminjam',
-                ),
-                validator: _required,
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Tambah Peminjaman',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _namaController,
+                    validator: _required,
+                    decoration: _inputDecoration('Nama Peminjam'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _barangController,
+                    validator: _required,
+                    decoration: _inputDecoration('Barang'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _tanggalController,
+                    validator: _required,
+                    decoration: _inputDecoration(
+                      'Tanggal',
+                      hint: 'Contoh: 25 Feb 2026',
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          ),
+                          child: const Text('Batal'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: _submit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colorScheme.primary,
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                          child: const Text('Simpan'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _barangController,
-                decoration: const InputDecoration(
-                  labelText: 'Barang',
-                ),
-                validator: _required,
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _tanggalController,
-                decoration: const InputDecoration(
-                  labelText: 'Tanggal',
-                  hintText: 'Contoh: 25 Feb 2026',
-                ),
-                validator: _required,
-              ),
-            ],
+            ),
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Batal'),
-        ),
-        ElevatedButton(
-          onPressed: _submit,
-          child: const Text('Simpan'),
-        ),
-      ],
+    );
+  }
+
+  InputDecoration _inputDecoration(String label, {String? hint}) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFF0F766E), width: 1.4),
+      ),
     );
   }
 }

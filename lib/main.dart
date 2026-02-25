@@ -12,9 +12,14 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: SplashGate(
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E)),
+        scaffoldBackgroundColor: const Color(0xFFF3F5F9),
+        useMaterial3: true,
+      ),
+      home: const SplashGate(
         child: HomePage(),
       ),
     );
@@ -42,11 +47,12 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFECECEC),
+      backgroundColor: const Color(0xFFF3F5F9),
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
@@ -56,40 +62,77 @@ class _HomePageState extends State<HomePage> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Arial',
-                    fontSize: 44,
+                    fontSize: 42,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: Color(0xFF1E293B),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Expanded(
               child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                margin: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFCFCFD),
                   borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(42),
+                    top: const Radius.circular(36),
                   ),
+                  border: Border.all(color: const Color(0xFFE8ECF2)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 24,
+                      offset: const Offset(0, -6),
+                    ),
+                  ],
                 ),
                 child: Stack(
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
-                          child: Text(
-                            'Peminjam',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.black87,
-                            ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+                          child: Row(
+                            children: [
+                              const Text(
+                                'Peminjam',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '${_items.length}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 24),
+                          height: 1,
+                          color: const Color(0xFFE6EAF0),
+                        ),
                         Expanded(
                           child: PeminjamanList(items: _items),
                         ),
@@ -98,17 +141,39 @@ class _HomePageState extends State<HomePage> {
                     Positioned(
                       right: 18,
                       bottom: 18,
-                      child: FloatingActionButton.small(
-                        onPressed: _tambahPinjam,
-                        backgroundColor: const Color(0xFFEF4444),
-                        elevation: 4,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF0EA5A4), Color(0xFF0F766E)],
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0F766E).withValues(
+                                alpha: 0.35,
+                              ),
+                              blurRadius: 14,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
                         ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          size: 26,
-                          color: Colors.white,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: _tambahPinjam,
+                            child: const SizedBox(
+                              width: 56,
+                              height: 56,
+                              child: Icon(
+                                Icons.add_rounded,
+                                size: 30,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
