@@ -21,13 +21,14 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _barangController = TextEditingController();
-  final _tanggalController = TextEditingController();
+  DateTime? _selectedDate = DateTime.now();
+  bool _isTodaySelected = true;
+  String? _tanggalError;
 
   @override
   void dispose() {
     _namaController.dispose();
     _barangController.dispose();
-    _tanggalController.dispose();
     super.dispose();
   }
 
@@ -38,13 +39,63 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedDate == null) {
+      setState(() {
+        _tanggalError = 'Tanggal wajib dipilih';
+      });
+      return;
+    }
+
     Navigator.of(context).pop(
       PeminjamanItem(
         nama: _namaController.text.trim(),
         barang: _barangController.text.trim(),
-        tanggal: _tanggalController.text.trim(),
+        tanggal: _formatDate(_selectedDate!),
       ),
     );
+  }
+
+  Future<void> _pickManualDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? now,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 5),
+    );
+
+    if (picked == null) return;
+    setState(() {
+      _isTodaySelected = false;
+      _selectedDate = picked;
+      _tanggalError = null;
+    });
+  }
+
+  void _pickToday() {
+    setState(() {
+      _isTodaySelected = true;
+      _selectedDate = DateTime.now();
+      _tanggalError = null;
+    });
+  }
+
+  String _formatDate(DateTime date) {
+    const months = <String>[
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   @override
@@ -101,14 +152,63 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                     decoration: _inputDecoration('Barang'),
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _tanggalController,
-                    validator: _required,
-                    decoration: _inputDecoration(
-                      'Tanggal',
-                      hint: 'Contoh: 25 Feb 2026',
+                  const Text(
+                    'Tanggal',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF334155),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Text('Hari ini'),
+                          selected: _isTodaySelected,
+                          onSelected: (_) => _pickToday(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Text('Pilih tanggal'),
+                          selected: !_isTodaySelected,
+                          onSelected: (_) => _pickManualDate(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _isTodaySelected ? null : _pickManualDate,
+                    child: InputDecorator(
+                      decoration: _inputDecoration('Tanggal terpilih'),
+                      child: Text(
+                        _selectedDate == null
+                            ? 'Belum dipilih'
+                            : _formatDate(_selectedDate!),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: _selectedDate == null
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_tanggalError != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _tanggalError!,
+                      style: const TextStyle(
+                        color: Color(0xFFB91C1C),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Row(
                     children: [
