@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:portaldata/display/crudpinjam.dart';
 import 'package:portaldata/display/peminjaman.dart';
 import 'package:portaldata/display/status_peminjaman_dialog.dart';
-import 'package:portaldata/display/tambahpinjam.dart';
 import 'package:portaldata/servis/peminjaman_service.dart';
 import 'package:portaldata/splash.dart';
 
@@ -89,6 +89,18 @@ class _HomePageState extends State<HomePage> {
     if (index == -1) return;
     setState(() {
       _items[index] = updated;
+    });
+  }
+
+  Future<void> _onLongPressItem(PeminjamanItem item) async {
+    final shouldDelete = await showHapusPinjamDialog(context, item);
+    if (!shouldDelete) return;
+
+    await PeminjamanService.instance.delete(item);
+    if (!mounted) return;
+
+    setState(() {
+      _items.remove(item);
     });
   }
 
@@ -186,6 +198,8 @@ class _HomePageState extends State<HomePage> {
                               : PeminjamanList(
                                   items: _items,
                                   onTapItem: _onTapItem,
+                                  onLongPressItem: _onLongPressItem,
+                                  onDeleteItem: _onLongPressItem,
                                 ),
                         ),
                       ],

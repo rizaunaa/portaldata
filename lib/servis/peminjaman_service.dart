@@ -37,4 +37,9 @@ class PeminjamanService {
     if (item.hiveKey == null) return;
     await _box.put(item.hiveKey, item.toMap());
   }
+
+  Future<void> delete(PeminjamanItem item) async {
+    if (item.hiveKey == null) return;
+    await _box.delete(item.hiveKey);
+  }
 }

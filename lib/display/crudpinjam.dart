@@ -10,6 +10,38 @@ Future<PeminjamanItem?> showTambahPinjamDialog(BuildContext context) {
   );
 }
 
+Future<bool> showHapusPinjamDialog(
+  BuildContext context,
+  PeminjamanItem item,
+) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: const Text('Hapus Data'),
+        content: Text(
+          'Hapus data peminjaman "${item.nama}" untuk barang "${item.barang}"?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      );
+    },
+  );
+
+  return result ?? false;
+}
+
 class _TambahPinjamSheet extends StatefulWidget {
   const _TambahPinjamSheet();
 

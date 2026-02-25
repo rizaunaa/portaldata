@@ -57,10 +57,14 @@ class PeminjamanList extends StatelessWidget {
     super.key,
     required this.items,
     required this.onTapItem,
+    required this.onLongPressItem,
+    required this.onDeleteItem,
   });
 
   final List<PeminjamanItem> items;
   final ValueChanged<PeminjamanItem> onTapItem;
+  final ValueChanged<PeminjamanItem> onLongPressItem;
+  final ValueChanged<PeminjamanItem> onDeleteItem;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +111,7 @@ class PeminjamanList extends StatelessWidget {
         return InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => onTapItem(item),
+          onLongPress: () => onLongPressItem(item),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -187,6 +192,14 @@ class PeminjamanList extends StatelessWidget {
                           ? const Color(0xFF8A6200)
                           : const Color(0xFF1A6A39),
                     ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Hapus data',
+                  onPressed: () => onDeleteItem(item),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Color(0xFFDC2626),
                   ),
                 ),
               ],
