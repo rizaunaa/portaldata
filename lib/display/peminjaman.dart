@@ -12,6 +12,24 @@ class PeminjamanItem {
   final String barang;
   final String tanggal;
   final String status;
+
+  Map<String, dynamic> toMap() {
+    return {
+      'nama': nama,
+      'barang': barang,
+      'tanggal': tanggal,
+      'status': status,
+    };
+  }
+
+  factory PeminjamanItem.fromMap(Map<dynamic, dynamic> map) {
+    return PeminjamanItem(
+      nama: (map['nama'] ?? '').toString(),
+      barang: (map['barang'] ?? '').toString(),
+      tanggal: (map['tanggal'] ?? '').toString(),
+      status: (map['status'] ?? 'Dipinjam').toString(),
+    );
+  }
 }
 
 class PeminjamanList extends StatelessWidget {

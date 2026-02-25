@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:portaldata/display/peminjaman.dart';
 import 'package:portaldata/display/tambahpinjam.dart';
+import 'package:portaldata/servis/peminjaman_service.dart';
 import 'package:portaldata/splash.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await PeminjamanService.instance.init();
   runApp(const MainApp());
 }
 
@@ -35,10 +38,38 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final List<PeminjamanItem> _items = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadItems();
+  }
+
+  Future<void> _loadItems() async {
+    try {
+      final savedItems = PeminjamanService.instance.getAll();
+      if (!mounted) return;
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(savedItems);
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   Future<void> _tambahPinjam() async {
     final result = await showTambahPinjamDialog(context);
     if (result == null) return;
+
+    await PeminjamanService.instance.add(result);
+    if (!mounted) return;
 
     setState(() {
       _items.insert(0, result);
@@ -134,7 +165,9 @@ class _HomePageState extends State<HomePage> {
                           color: const Color(0xFFE6EAF0),
                         ),
                         Expanded(
-                          child: PeminjamanList(items: _items),
+                          child: _isLoading
+                              ? const Center(child: CircularProgressIndicator())
+                              : PeminjamanList(items: _items),
                         ),
                       ],
                     ),
