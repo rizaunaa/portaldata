@@ -29,8 +29,9 @@ class PeminjamanService {
     return result.reversed.toList();
   }
 
-  Future<void> add(PeminjamanItem item) async {
-    await _box.add(item.toMap());
+  Future<PeminjamanItem> add(PeminjamanItem item) async {
+    final key = await _box.add(item.toMap());
+    return item.copyWith(hiveKey: key);
   }
 
   Future<void> update(PeminjamanItem item) async {

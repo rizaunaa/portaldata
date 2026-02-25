@@ -69,11 +69,11 @@ class _HomePageState extends State<HomePage> {
     final result = await showTambahPinjamDialog(context);
     if (result == null) return;
 
-    await PeminjamanService.instance.add(result);
+    final saved = await PeminjamanService.instance.add(result);
     if (!mounted) return;
 
     setState(() {
-      _items.insert(0, result);
+      _items.insert(0, saved);
     });
   }
 
