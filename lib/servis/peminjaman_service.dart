@@ -16,10 +16,11 @@ class PeminjamanService {
 
   List<PeminjamanItem> getAll() {
     final result = <PeminjamanItem>[];
-    for (final raw in _box.values) {
+    for (final entry in _box.toMap().entries) {
       try {
         result.add(
-          PeminjamanItem.fromMap(Map<dynamic, dynamic>.from(raw)),
+          PeminjamanItem.fromMap(Map<dynamic, dynamic>.from(entry.value))
+              .copyWith(hiveKey: entry.key),
         );
       } catch (_) {
         // Skip corrupted/legacy rows to keep app usable.
@@ -30,5 +31,10 @@ class PeminjamanService {
 
   Future<void> add(PeminjamanItem item) async {
     await _box.add(item.toMap());
+  }
+
+  Future<void> update(PeminjamanItem item) async {
+    if (item.hiveKey == null) return;
+    await _box.put(item.hiveKey, item.toMap());
   }
 }

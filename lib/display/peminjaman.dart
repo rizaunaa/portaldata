@@ -2,16 +2,36 @@ import 'package:flutter/material.dart';
 
 class PeminjamanItem {
   const PeminjamanItem({
+    this.hiveKey,
     required this.nama,
     required this.barang,
     required this.tanggal,
     this.status = 'Dipinjam',
   });
 
+  final dynamic hiveKey;
   final String nama;
   final String barang;
   final String tanggal;
   final String status;
+
+  bool get sudahDikembalikan => status == 'Dikembalikan';
+
+  PeminjamanItem copyWith({
+    dynamic hiveKey,
+    String? nama,
+    String? barang,
+    String? tanggal,
+    String? status,
+  }) {
+    return PeminjamanItem(
+      hiveKey: hiveKey ?? this.hiveKey,
+      nama: nama ?? this.nama,
+      barang: barang ?? this.barang,
+      tanggal: tanggal ?? this.tanggal,
+      status: status ?? this.status,
+    );
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -36,9 +56,11 @@ class PeminjamanList extends StatelessWidget {
   const PeminjamanList({
     super.key,
     required this.items,
+    required this.onTapItem,
   });
 
   final List<PeminjamanItem> items;
+  final ValueChanged<PeminjamanItem> onTapItem;
 
   @override
   Widget build(BuildContext context) {
@@ -82,78 +104,93 @@ class PeminjamanList extends StatelessWidget {
         final item = items[index];
         final dipinjam = item.status == 'Dipinjam';
 
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE8ECF2)),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D0F172A),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEFF6FF),
-                  shape: BoxShape.circle,
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => onTapItem(item),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE8ECF2)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0D0F172A),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
                 ),
-                child: const Icon(
-                  Icons.person_outline_rounded,
-                  color: Color(0xFF2563EB),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.nama,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${item.barang} - ${item.tanggal}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: dipinjam
-                      ? const Color(0xFFFEF4D8)
-                      : const Color(0xFFDFF6E6),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  item.status,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: dipinjam
-                        ? const Color(0xFF8A6200)
-                        : const Color(0xFF1A6A39),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEFF6FF),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.person_outline_rounded,
+                    color: Color(0xFF2563EB),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.nama,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${item.barang} - ${item.tanggal}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  dipinjam
+                      ? Icons.radio_button_unchecked_rounded
+                      : Icons.check_circle_rounded,
+                  color: dipinjam
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF16A34A),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: dipinjam
+                        ? const Color(0xFFFEF4D8)
+                        : const Color(0xFFDFF6E6),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    item.status,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: dipinjam
+                          ? const Color(0xFF8A6200)
+                          : const Color(0xFF1A6A39),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

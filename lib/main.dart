@@ -76,6 +76,69 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Future<void> _onTapItem(PeminjamanItem item) async {
+    final shouldUpdate = await _showStatusDialog(item);
+    if (shouldUpdate != true) return;
+
+    final updated = item.copyWith(status: 'Dikembalikan');
+    await PeminjamanService.instance.update(updated);
+    if (!mounted) return;
+
+    final index = _items.indexOf(item);
+    if (index == -1) return;
+    setState(() {
+      _items[index] = updated;
+    });
+  }
+
+  Future<bool?> _showStatusDialog(PeminjamanItem item) {
+    bool sudahDikembalikan = item.sudahDikembalikan;
+    return showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              title: const Text('Status Peminjaman'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${item.nama} - ${item.barang}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 12),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Sudah dikembalikan'),
+                    value: sudahDikembalikan,
+                    onChanged: (value) {
+                      setStateDialog(() {
+                        sudahDikembalikan = value ?? false;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, sudahDikembalikan),
+                  child: const Text('Simpan'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -167,7 +230,10 @@ class _HomePageState extends State<HomePage> {
                         Expanded(
                           child: _isLoading
                               ? const Center(child: CircularProgressIndicator())
-                              : PeminjamanList(items: _items),
+                              : PeminjamanList(
+                                  items: _items,
+                                  onTapItem: _onTapItem,
+                                ),
                         ),
                       ],
                     ),
