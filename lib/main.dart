@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:portaldata/display/peminjaman.dart';
+import 'package:portaldata/display/tambahpinjam.dart';
 import 'package:portaldata/splash.dart';
 
 void main() {
@@ -19,8 +21,24 @@ class MainApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final List<PeminjamanItem> _items = [];
+
+  Future<void> _tambahPinjam() async {
+    final result = await showTambahPinjamDialog(context);
+    if (result == null) return;
+
+    setState(() {
+      _items.insert(0, result);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +72,47 @@ class HomePage extends StatelessWidget {
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(42),
                   ),
+                ),
+                child: Stack(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
+                          child: Text(
+                            'Peminjam',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Expanded(
+                          child: PeminjamanList(items: _items),
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      right: 18,
+                      bottom: 18,
+                      child: FloatingActionButton.small(
+                        onPressed: _tambahPinjam,
+                        backgroundColor: const Color(0xFFEF4444),
+                        elevation: 4,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          size: 26,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
