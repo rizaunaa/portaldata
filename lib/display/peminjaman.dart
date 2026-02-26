@@ -308,86 +308,14 @@ class PeminjamanList extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEFF6FF),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.person_outline_rounded,
-                        color: Color(0xFF2563EB),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.nama,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.barang,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Pinjam: ${item.tanggal}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.punyaTanggalPengembalian
-                              ? 'Kembalikan: ${item.tanggalPengembalian}'
-                              : 'Kembalikan: -',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          sisaWaktuLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: sisaWaktuInfo.color,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 116,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Menggunakan mode ringkas saat lebar kartu kecil agar teks tidak saling berebut ruang.
+                  final isCompactCard = constraints.maxWidth < 360;
+
+                  // Membangun kolom status + tombol hubungi yang dipakai oleh mode normal dan ringkas.
+                  final actionSection = SizedBox(
+                    width: isCompactCard ? 130 : 116,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -450,13 +378,151 @@ class PeminjamanList extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                ],
+                  );
+
+                  // Menampilkan mode bertumpuk untuk layar HP agar informasi utama lebih mudah dibaca.
+                  if (isCompactCard) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEFF6FF),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.person_outline_rounded,
+                                  color: Color(0xFF2563EB),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _InfoSection(
+                                item: item,
+                                sisaWaktuLabel: sisaWaktuLabel,
+                                sisaWaktuColor: sisaWaktuInfo.color,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: actionSection,
+                        ),
+                      ],
+                    );
+                  }
+
+                  // Menampilkan mode sejajar untuk layar yang lebih lebar.
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFEFF6FF),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.person_outline_rounded,
+                            color: Color(0xFF2563EB),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _InfoSection(
+                          item: item,
+                          sisaWaktuLabel: sisaWaktuLabel,
+                          sisaWaktuColor: sisaWaktuInfo.color,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      actionSection,
+                    ],
+                  );
+                },
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _InfoSection extends StatelessWidget {
+  const _InfoSection({
+    required this.item,
+    required this.sisaWaktuLabel,
+    required this.sisaWaktuColor,
+  });
+
+  final PeminjamanItem item;
+  final String sisaWaktuLabel;
+  final Color sisaWaktuColor;
+
+  @override
+  Widget build(BuildContext context) {
+    // Mengelompokkan informasi utama peminjaman agar bisa dipakai ulang pada mode layout berbeda.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          item.nama,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          item.barang,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Pinjam: ${item.tanggal}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          item.punyaTanggalPengembalian
+              ? 'Kembalikan: ${item.tanggalPengembalian}'
+              : 'Kembalikan: -',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          sisaWaktuLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: sisaWaktuColor,
+          ),
+        ),
+      ],
     );
   }
 }
