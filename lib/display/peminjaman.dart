@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PeminjamanItem {
   const PeminjamanItem({
     this.hiveKey,
     required this.nama,
+    this.nomorWa = '',
     required this.barang,
     required this.tanggal,
     this.tanggalPengembalian = '',
@@ -13,6 +15,7 @@ class PeminjamanItem {
 
   final dynamic hiveKey;
   final String nama;
+  final String nomorWa;
   final String barang;
   final String tanggal;
   final String tanggalPengembalian;
@@ -28,6 +31,7 @@ class PeminjamanItem {
   PeminjamanItem copyWith({
     dynamic hiveKey,
     String? nama,
+    String? nomorWa,
     String? barang,
     String? tanggal,
     String? tanggalPengembalian,
@@ -36,6 +40,7 @@ class PeminjamanItem {
     return PeminjamanItem(
       hiveKey: hiveKey ?? this.hiveKey,
       nama: nama ?? this.nama,
+      nomorWa: nomorWa ?? this.nomorWa,
       barang: barang ?? this.barang,
       tanggal: tanggal ?? this.tanggal,
       tanggalPengembalian: tanggalPengembalian ?? this.tanggalPengembalian,
@@ -47,6 +52,7 @@ class PeminjamanItem {
   Map<String, dynamic> toMap() {
     return {
       'nama': nama,
+      'nomorWa': nomorWa,
       'barang': barang,
       'tanggal': tanggal,
       'tanggalPengembalian': tanggalPengembalian,
@@ -58,6 +64,7 @@ class PeminjamanItem {
   factory PeminjamanItem.fromMap(Map<dynamic, dynamic> map) {
     return PeminjamanItem(
       nama: (map['nama'] ?? '').toString(),
+      nomorWa: (map['nomorWa'] ?? '').toString(),
       barang: (map['barang'] ?? '').toString(),
       tanggal: (map['tanggal'] ?? '').toString(),
       tanggalPengembalian: (map['tanggalPengembalian'] ?? '').toString(),
@@ -167,6 +174,46 @@ class PeminjamanList extends StatelessWidget {
     );
   }
 
+  // Menyaring nomor agar sesuai format URL WhatsApp: hanya angka dengan awalan negara.
+  String _normalisasiNomorWa(String nomor) {
+    var hasil = nomor.trim().replaceAll(RegExp(r'[^0-9+]'), '');
+    if (hasil.startsWith('+')) {
+      hasil = hasil.substring(1);
+    }
+    if (hasil.startsWith('0')) {
+      hasil = '62${hasil.substring(1)}';
+    }
+    return hasil;
+  }
+
+  // Membuka WhatsApp eksternal untuk menghubungi peminjam berdasarkan nomor pada item.
+  Future<void> _hubungiViaWa(BuildContext context, PeminjamanItem item) async {
+    // Menampilkan info jika nomor belum diisi sehingga pengguna tahu alasan gagal.
+    if (item.nomorWa.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nomor WhatsApp peminjam belum diisi.')),
+      );
+      return;
+    }
+
+    // Menyiapkan URL wa.me dengan nomor terstandar dan pesan pembuka singkat.
+    final nomorSiapPakai = _normalisasiNomorWa(item.nomorWa);
+    final pesan = Uri.encodeComponent(
+      'Halo ${item.nama}, pengingat peminjaman "${item.barang}".',
+    );
+    final uri = Uri.parse('https://wa.me/$nomorSiapPakai?text=$pesan');
+
+    // Meluncurkan WhatsApp lalu memberi notifikasi jika aplikasi tidak tersedia.
+    final berhasil = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!berhasil && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('WhatsApp tidak dapat dibuka di perangkat ini.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Menampilkan placeholder saat data peminjaman kosong.
@@ -213,6 +260,10 @@ class PeminjamanList extends StatelessWidget {
         final dipinjam = normalizedStatus == 'dipinjam';
         final statusLabel = dipinjam ? 'Dipinjam' : 'Dikembalikan';
         final sisaWaktuInfo = _hitungSisaWaktu(item);
+        // Menentukan teks sisa waktu agar item yang sudah kembali tidak menampilkan awalan "Sisa waktu".
+        final sisaWaktuLabel = item.sudahDikembalikan
+            ? 'Sudah dikembalikan'
+            : 'Sisa waktu: ${sisaWaktuInfo.label}';
 
         return Slidable(
           key: ValueKey(item.hiveKey ?? '${item.nama}-${item.tanggal}-$index'),
@@ -322,7 +373,7 @@ class PeminjamanList extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Sisa waktu: ${sisaWaktuInfo.label}',
+                          sisaWaktuLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -365,6 +416,35 @@ class PeminjamanList extends StatelessWidget {
                               color: dipinjam
                                   ? const Color(0xFF8A6200)
                                   : const Color(0xFF1A6A39),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 30,
+                          child: OutlinedButton.icon(
+                            // Menjalankan aksi hubungi peminjam melalui aplikasi WhatsApp.
+                            onPressed: () => _hubungiViaWa(context, item),
+                            icon: const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 14,
+                            ),
+                            label: const Text(
+                              'Hubungi',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              foregroundColor: const Color(0xFF0F766E),
                             ),
                           ),
                         ),

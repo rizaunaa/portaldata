@@ -57,6 +57,8 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
   final _formKey = GlobalKey<FormState>();
   // Menyimpan input nama peminjam.
   final _namaController = TextEditingController();
+  // Menyimpan input nomor WhatsApp peminjam.
+  final _nomorWaController = TextEditingController();
   // Menyimpan input nama/jenis barang.
   final _barangController = TextEditingController();
   // Menyimpan tanggal pinjam yang dipilih.
@@ -88,6 +90,7 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
   @override
   void dispose() {
     _namaController.dispose();
+    _nomorWaController.dispose();
     _barangController.dispose();
     super.dispose();
   }
@@ -95,6 +98,14 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
   // Memvalidasi bahwa input teks wajib terisi.
   String? _required(String? value) {
     if (value == null || value.trim().isEmpty) return 'Wajib diisi';
+    return null;
+  }
+
+  // Memvalidasi format dasar nomor WhatsApp agar tidak mengandung karakter invalid.
+  String? _validateNomorWa(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Wajib diisi';
+    final sanitized = value.trim().replaceAll(RegExp(r'[^0-9+]'), '');
+    if (sanitized.length < 10) return 'Nomor terlalu pendek';
     return null;
   }
 
@@ -123,6 +134,7 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
     Navigator.of(context).pop(
       PeminjamanItem(
         nama: _namaController.text.trim(),
+        nomorWa: _nomorWaController.text.trim(),
         barang: _barangController.text.trim(),
         tanggal: _formatDate(_selectedPinjamDate!),
         tanggalPengembalian: _formatDate(_selectedPengembalianDate!),
@@ -269,6 +281,13 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                     controller: _namaController,
                     validator: _required,
                     decoration: _inputDecoration('Nama Peminjam'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _nomorWaController,
+                    validator: _validateNomorWa,
+                    keyboardType: TextInputType.phone,
+                    decoration: _inputDecoration('Nomor WhatsApp'),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(

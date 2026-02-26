@@ -43,6 +43,13 @@ Future<bool?> showStatusPeminjamanDialog(
                       ),
                       const SizedBox(height: 2),
                       Text(
+                        item.nomorWa.trim().isNotEmpty
+                            ? 'WhatsApp: ${item.nomorWa}'
+                            : 'WhatsApp: -',
+                        style: const TextStyle(color: Color(0xFF334155)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
                         'Tanggal pinjam: ${item.tanggal}',
                         style: const TextStyle(color: Color(0xFF334155)),
                       ),
