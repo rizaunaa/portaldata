@@ -210,7 +210,7 @@ class PeminjamanList extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Tgl pinjam: ${item.tanggal}',
+                          'Pinjam: ${item.tanggal}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -221,8 +221,8 @@ class PeminjamanList extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           item.punyaTanggalPengembalian
-                              ? 'Tgl pengembalian: ${item.tanggalPengembalian}'
-                              : 'Tgl pengembalian: -',
+                              ? 'Kembalikan: ${item.tanggalPengembalian}'
+                              : 'Kembalikan: -',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
