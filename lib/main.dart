@@ -198,7 +198,6 @@ class _HomePageState extends State<HomePage> {
                               : PeminjamanList(
                                   items: _items,
                                   onTapItem: _onTapItem,
-                                  onLongPressItem: _onLongPressItem,
                                   onDeleteItem: _onLongPressItem,
                                 ),
                         ),

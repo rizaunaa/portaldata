@@ -57,13 +57,11 @@ class PeminjamanList extends StatelessWidget {
     super.key,
     required this.items,
     required this.onTapItem,
-    required this.onLongPressItem,
     required this.onDeleteItem,
   });
 
   final List<PeminjamanItem> items;
   final ValueChanged<PeminjamanItem> onTapItem;
-  final ValueChanged<PeminjamanItem> onLongPressItem;
   final ValueChanged<PeminjamanItem> onDeleteItem;
 
   @override
@@ -111,7 +109,6 @@ class PeminjamanList extends StatelessWidget {
         return InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => onTapItem(item),
-          onLongPress: () => onLongPressItem(item),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
