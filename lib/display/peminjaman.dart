@@ -78,6 +78,95 @@ class PeminjamanList extends StatelessWidget {
   final ValueChanged<PeminjamanItem> onTapItem;
   final ValueChanged<PeminjamanItem> onDeleteItem;
 
+  // Memetakan singkatan bulan Indonesia/umum ke angka bulan agar tanggal teks bisa diparse.
+  static const Map<String, int> _monthMap = {
+    'jan': 1,
+    'feb': 2,
+    'mar': 3,
+    'apr': 4,
+    'mei': 5,
+    'may': 5,
+    'jun': 6,
+    'jul': 7,
+    'agu': 8,
+    'aug': 8,
+    'sep': 9,
+    'okt': 10,
+    'oct': 10,
+    'nov': 11,
+    'des': 12,
+    'dec': 12,
+  };
+
+  // Mengubah teks tanggal format `dd MMM yyyy` menjadi objek DateTime.
+  DateTime? _parseTanggalLokal(String value) {
+    final bagian = value.trim().split(RegExp(r'\s+'));
+    if (bagian.length != 3) {
+      return null;
+    }
+
+    final hari = int.tryParse(bagian[0]);
+    final bulan = _monthMap[bagian[1].toLowerCase()];
+    final tahun = int.tryParse(bagian[2]);
+    if (hari == null || bulan == null || tahun == null) {
+      return null;
+    }
+
+    return DateTime(tahun, bulan, hari);
+  }
+
+  // Menghitung label dan warna sisa waktu berdasarkan tanggal pengembalian.
+  _SisaWaktuInfo _hitungSisaWaktu(PeminjamanItem item) {
+    if (!item.punyaTanggalPengembalian) {
+      return const _SisaWaktuInfo(label: '-', color: Color(0xFF64748B));
+    }
+
+    if (item.sudahDikembalikan) {
+      return const _SisaWaktuInfo(
+        label: 'Sudah dikembalikan',
+        color: Color(0xFF1A6A39),
+      );
+    }
+
+    final jatuhTempo = _parseTanggalLokal(item.tanggalPengembalian);
+    if (jatuhTempo == null) {
+      return const _SisaWaktuInfo(
+        label: 'Format tanggal tidak valid',
+        color: Color(0xFFB45309),
+      );
+    }
+
+    final now = DateTime.now();
+    final hariIni = DateTime(now.year, now.month, now.day);
+    final jatuhTempoDate = DateTime(
+      jatuhTempo.year,
+      jatuhTempo.month,
+      jatuhTempo.day,
+    );
+    final selisihHari = jatuhTempoDate.difference(hariIni).inDays;
+
+    if (selisihHari > 0) {
+      return _SisaWaktuInfo(
+        label: '$selisihHari hari lagi',
+        color: selisihHari <= 2
+            ? const Color(0xFFB45309)
+            : const Color(0xFF2563EB),
+      );
+    }
+
+    if (selisihHari == 0) {
+      return const _SisaWaktuInfo(
+        label: 'Jatuh tempo hari ini',
+        color: Color(0xFFB45309),
+      );
+    }
+
+    return _SisaWaktuInfo(
+      label: 'Terlambat ${selisihHari.abs()} hari',
+      color: const Color(0xFFB91C1C),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Menampilkan placeholder saat data peminjaman kosong.
@@ -123,6 +212,7 @@ class PeminjamanList extends StatelessWidget {
             .toLowerCase();
         final dipinjam = normalizedStatus == 'dipinjam';
         final statusLabel = dipinjam ? 'Dipinjam' : 'Dikembalikan';
+        final sisaWaktuInfo = _hitungSisaWaktu(item);
 
         return Slidable(
           key: ValueKey(item.hiveKey ?? '${item.nama}-${item.tanggal}-$index'),
@@ -230,6 +320,17 @@ class PeminjamanList extends StatelessWidget {
                             color: Color(0xFF64748B),
                           ),
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Sisa waktu: ${sisaWaktuInfo.label}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: sisaWaktuInfo.color,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -278,4 +379,11 @@ class PeminjamanList extends StatelessWidget {
       },
     );
   }
+}
+
+class _SisaWaktuInfo {
+  const _SisaWaktuInfo({required this.label, required this.color});
+
+  final String label;
+  final Color color;
 }
