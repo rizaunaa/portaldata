@@ -1,0 +1,1 @@
+# tambahkan komentar disetiap fungsi dan badan fungsi
