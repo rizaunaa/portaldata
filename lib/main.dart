@@ -121,14 +121,14 @@ class _HomePageState extends State<HomePage> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Arial',
-                    fontSize: 42,
+                    fontSize: 36,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF1E293B),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 11),
             Expanded(
               child: Container(
                 margin: const EdgeInsets.fromLTRB(14, 0, 14, 0),
@@ -158,7 +158,7 @@ class _HomePageState extends State<HomePage> {
                               const Text(
                                 'Peminjam',
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF0F172A),
                                 ),
