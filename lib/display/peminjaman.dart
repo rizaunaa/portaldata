@@ -102,9 +102,13 @@ class PeminjamanList extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
       itemCount: items.length,
       separatorBuilder: (_, index) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final dipinjam = item.status == 'Dipinjam';
+          itemBuilder: (context, index) {
+            final item = items[index];
+            // Menormalkan teks status agar tampilan konsisten.
+            final normalizedStatus =
+                item.status.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+            final dipinjam = normalizedStatus == 'dipinjam';
+            final statusLabel = dipinjam ? 'Dipinjam' : 'Dikembalikan';
 
         return InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -161,49 +165,56 @@ class PeminjamanList extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                // Menampilkan badge status di atas dan tombol hapus di bawah.
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: dipinjam
-                            ? const Color(0xFFFEF4D8)
-                            : const Color(0xFFDFF6E6),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        item.status,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                // Menjaga posisi badge dan tombol hapus tetap sejajar antar kartu.
+                SizedBox(
+                  width: 120,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        alignment: Alignment.center,
+                        constraints: const BoxConstraints(minHeight: 32),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
                           color: dipinjam
-                              ? const Color(0xFF8A6200)
-                              : const Color(0xFF1A6A39),
+                              ? const Color(0xFFFEF4D8)
+                              : const Color(0xFFDFF6E6),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: dipinjam
+                                ? const Color(0xFF8A6200)
+                                : const Color(0xFF1A6A39),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    IconButton(
-                      tooltip: 'Hapus data',
-                      onPressed: () => onDeleteItem(item),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 28,
-                        minHeight: 28,
+                      const SizedBox(height: 4),
+                      IconButton(
+                        tooltip: 'Hapus data',
+                        onPressed: () => onDeleteItem(item),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: Color(0xFFDC2626),
+                        ),
                       ),
-                      icon: const Icon(
-                        Icons.delete_outline_rounded,
-                        color: Color(0xFFDC2626),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
