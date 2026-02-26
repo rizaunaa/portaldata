@@ -103,10 +103,7 @@ class PeminjamanList extends StatelessWidget {
             SizedBox(height: 4),
             Text(
               'Tekan tombol + untuk menambahkan data baru',
-              style: TextStyle(
-                fontSize: 13,
-                color: Color(0xFF94A3B8),
-              ),
+              style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
             ),
           ],
         ),
@@ -121,8 +118,9 @@ class PeminjamanList extends StatelessWidget {
       itemBuilder: (context, index) {
         final item = items[index];
         // Menormalkan teks status agar tampilan badge konsisten.
-        final normalizedStatus =
-            item.status.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+        final normalizedStatus = item.status
+            .replaceAll(RegExp(r'\s+'), '')
+            .toLowerCase();
         final dipinjam = normalizedStatus == 'dipinjam';
         final statusLabel = dipinjam ? 'Dipinjam' : 'Dikembalikan';
 
@@ -131,15 +129,23 @@ class PeminjamanList extends StatelessWidget {
           closeOnScroll: true,
           endActionPane: ActionPane(
             motion: const ScrollMotion(),
-            extentRatio: 0.24,
+            extentRatio: 0.12,
             children: [
               CustomSlidableAction(
                 onPressed: (_) => onDeleteItem(item),
                 backgroundColor: const Color(0xFFDC2626),
                 borderRadius: BorderRadius.circular(16),
-                child: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: Colors.white,
+                // Menghapus padding bawaan agar titik tengah ikon presisi di panel aksi.
+                padding: EdgeInsets.zero,
+                child: Center(
+                  // Menggeser tipis ke kiri untuk kompensasi bentuk sudut kanan yang membulat.
+                  child: Transform.translate(
+                    offset: Offset(0, 0),
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],
