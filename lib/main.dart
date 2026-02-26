@@ -6,6 +6,7 @@ import 'package:portaldata/servis/peminjaman_service.dart';
 import 'package:portaldata/splash.dart';
 
 Future<void> main() async {
+  // Menjalankan inisialisasi binding dan storage sebelum aplikasi dibuka.
   WidgetsFlutterBinding.ensureInitialized();
   await PeminjamanService.instance.init();
   runApp(const MainApp());
@@ -38,15 +39,19 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  // Menyimpan daftar item peminjaman yang akan ditampilkan.
   final List<PeminjamanItem> _items = [];
+  // Menandai status loading saat data awal sedang dibaca.
   bool _isLoading = true;
 
+  // Memuat data saat halaman pertama kali dibuat.
   @override
   void initState() {
     super.initState();
     _loadItems();
   }
 
+  // Mengambil semua data peminjaman dari penyimpanan lokal.
   Future<void> _loadItems() async {
     try {
       final savedItems = PeminjamanService.instance.getAll();
@@ -65,6 +70,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  // Membuka form tambah peminjaman, lalu menyimpan hasil input ke daftar.
   Future<void> _tambahPinjam() async {
     final result = await showTambahPinjamDialog(context);
     if (result == null) return;
@@ -77,6 +83,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  // Membuka dialog status, lalu memperbarui status item jika disetujui.
   Future<void> _onTapItem(PeminjamanItem item) async {
     final shouldUpdate = await showStatusPeminjamanDialog(context, item);
     if (shouldUpdate != true) return;
@@ -92,7 +99,8 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  Future<void> _onLongPressItem(PeminjamanItem item) async {
+  // Menampilkan konfirmasi hapus lalu menghapus item dari storage dan UI.
+  Future<void> _onDeleteItem(PeminjamanItem item) async {
     final shouldDelete = await showHapusPinjamDialog(context, item);
     if (!shouldDelete) return;
 
@@ -104,6 +112,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  // Membangun tampilan utama halaman dashboard peminjaman.
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -198,7 +207,7 @@ class _HomePageState extends State<HomePage> {
                               : PeminjamanList(
                                   items: _items,
                                   onTapItem: _onTapItem,
-                                  onDeleteItem: _onLongPressItem,
+                                  onDeleteItem: _onDeleteItem,
                                 ),
                         ),
                       ],

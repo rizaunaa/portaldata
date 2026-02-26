@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:portaldata/display/peminjaman.dart';
 
+// Menampilkan dialog untuk melihat dan mengubah status pengembalian item.
 Future<bool?> showStatusPeminjamanDialog(
   BuildContext context,
   PeminjamanItem item,
@@ -43,6 +44,13 @@ Future<bool?> showStatusPeminjamanDialog(
                       const SizedBox(height: 2),
                       Text(
                         'Tanggal pinjam: ${item.tanggal}',
+                        style: const TextStyle(color: Color(0xFF334155)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.punyaTanggalPengembalian
+                            ? 'Rencana pengembalian: ${item.tanggalPengembalian}'
+                            : 'Rencana pengembalian: -',
                         style: const TextStyle(color: Color(0xFF334155)),
                       ),
                       const SizedBox(height: 2),

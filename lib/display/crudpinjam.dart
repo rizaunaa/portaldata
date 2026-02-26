@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:portaldata/display/peminjaman.dart';
 
+// Menampilkan bottom sheet untuk menambah data peminjaman baru.
 Future<PeminjamanItem?> showTambahPinjamDialog(BuildContext context) {
   return showModalBottomSheet<PeminjamanItem>(
     context: context,
@@ -10,6 +11,7 @@ Future<PeminjamanItem?> showTambahPinjamDialog(BuildContext context) {
   );
 }
 
+// Menampilkan dialog konfirmasi saat pengguna ingin menghapus data peminjaman.
 Future<bool> showHapusPinjamDialog(
   BuildContext context,
   PeminjamanItem item,
@@ -45,18 +47,44 @@ Future<bool> showHapusPinjamDialog(
 class _TambahPinjamSheet extends StatefulWidget {
   const _TambahPinjamSheet();
 
+  // Membuat state untuk halaman form tambah peminjaman.
   @override
   State<_TambahPinjamSheet> createState() => _TambahPinjamSheetState();
 }
 
 class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
+  // Menyimpan referensi form untuk proses validasi.
   final _formKey = GlobalKey<FormState>();
+  // Menyimpan input nama peminjam.
   final _namaController = TextEditingController();
+  // Menyimpan input nama/jenis barang.
   final _barangController = TextEditingController();
-  DateTime? _selectedDate = DateTime.now();
-  bool _isTodaySelected = true;
+  // Menyimpan tanggal pinjam yang dipilih.
+  DateTime? _selectedPinjamDate = DateTime.now();
+  // Menandai apakah opsi "Hari ini" aktif untuk tanggal pinjam.
+  bool _isTodayPinjamSelected = true;
+  // Menyimpan tanggal rencana pengembalian.
+  DateTime? _selectedPengembalianDate;
+  // Menyimpan pilihan hari cepat (1/3/7/14/30), null jika manual.
+  int? _selectedDurasiHari = 1;
+  // Daftar opsi cepat untuk rencana pengembalian.
+  static const List<int> _opsiDurasiHari = [1, 3, 7, 14, 30];
+  // Menyimpan pesan error validasi tanggal pinjam.
   String? _tanggalError;
+  // Menyimpan pesan error validasi tanggal pengembalian.
+  String? _tanggalPengembalianError;
 
+  // Mengisi nilai awal form agar tanggal pengembalian default langsung tersedia.
+  @override
+  void initState() {
+    super.initState();
+    _selectedPengembalianDate = _hitungTanggalPengembalian(
+      _selectedPinjamDate,
+      _selectedDurasiHari,
+    );
+  }
+
+  // Melepas controller agar tidak terjadi memory leak.
   @override
   void dispose() {
     _namaController.dispose();
@@ -64,16 +92,30 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
     super.dispose();
   }
 
+  // Memvalidasi bahwa input teks wajib terisi.
   String? _required(String? value) {
     if (value == null || value.trim().isEmpty) return 'Wajib diisi';
     return null;
   }
 
+  // Menghitung tanggal pengembalian berdasarkan tanggal pinjam + durasi hari.
+  DateTime? _hitungTanggalPengembalian(DateTime? pinjamDate, int? durasiHari) {
+    if (pinjamDate == null || durasiHari == null) return null;
+    return pinjamDate.add(Duration(days: durasiHari));
+  }
+
+  // Menyimpan data baru setelah semua field valid.
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedDate == null) {
+    if (_selectedPinjamDate == null) {
       setState(() {
         _tanggalError = 'Tanggal wajib dipilih';
+      });
+      return;
+    }
+    if (_selectedPengembalianDate == null) {
+      setState(() {
+        _tanggalPengembalianError = 'Rencana pengembalian wajib dipilih';
       });
       return;
     }
@@ -82,36 +124,86 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
       PeminjamanItem(
         nama: _namaController.text.trim(),
         barang: _barangController.text.trim(),
-        tanggal: _formatDate(_selectedDate!),
+        tanggal: _formatDate(_selectedPinjamDate!),
+        tanggalPengembalian: _formatDate(_selectedPengembalianDate!),
       ),
     );
   }
 
+  // Membuka date picker untuk memilih tanggal pinjam manual.
   Future<void> _pickManualDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? now,
+      initialDate: _selectedPinjamDate ?? now,
       firstDate: DateTime(2020),
       lastDate: DateTime(now.year + 5),
     );
 
     if (picked == null) return;
     setState(() {
-      _isTodaySelected = false;
-      _selectedDate = picked;
+      _isTodayPinjamSelected = false;
+      _selectedPinjamDate = picked;
+      if (_selectedDurasiHari != null) {
+        _selectedPengembalianDate = _hitungTanggalPengembalian(
+          _selectedPinjamDate,
+          _selectedDurasiHari,
+        );
+      }
       _tanggalError = null;
+      _tanggalPengembalianError = null;
     });
   }
 
+  // Mengatur tanggal pinjam menjadi hari ini.
   void _pickToday() {
     setState(() {
-      _isTodaySelected = true;
-      _selectedDate = DateTime.now();
+      _isTodayPinjamSelected = true;
+      _selectedPinjamDate = DateTime.now();
+      if (_selectedDurasiHari != null) {
+        _selectedPengembalianDate = _hitungTanggalPengembalian(
+          _selectedPinjamDate,
+          _selectedDurasiHari,
+        );
+      }
       _tanggalError = null;
+      _tanggalPengembalianError = null;
     });
   }
 
+  // Mengatur rencana pengembalian menggunakan opsi cepat jumlah hari.
+  void _pickDurasiCepat(int hari) {
+    setState(() {
+      _selectedDurasiHari = hari;
+      _selectedPengembalianDate = _hitungTanggalPengembalian(
+        _selectedPinjamDate,
+        hari,
+      );
+      _tanggalPengembalianError = null;
+    });
+  }
+
+  // Membuka date picker untuk memilih tanggal pengembalian secara manual.
+  Future<void> _pickManualPengembalianDate() async {
+    final now = DateTime.now();
+    final initial = _selectedPengembalianDate ?? _selectedPinjamDate ?? now;
+    final first = _selectedPinjamDate ?? DateTime(2020);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: DateTime(now.year + 5),
+    );
+
+    if (picked == null) return;
+    setState(() {
+      _selectedDurasiHari = null;
+      _selectedPengembalianDate = picked;
+      _tanggalPengembalianError = null;
+    });
+  }
+
+  // Mengubah objek tanggal menjadi format teks `dd MMM yyyy`.
   String _formatDate(DateTime date) {
     const months = <String>[
       'Jan',
@@ -130,6 +222,7 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
+  // Membangun UI form tambah peminjaman.
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
@@ -198,7 +291,7 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                       Expanded(
                         child: ChoiceChip(
                           label: const Text('Hari ini'),
-                          selected: _isTodaySelected,
+                          selected: _isTodayPinjamSelected,
                           onSelected: (_) => _pickToday(),
                         ),
                       ),
@@ -206,7 +299,7 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                       Expanded(
                         child: ChoiceChip(
                           label: const Text('Pilih tanggal'),
-                          selected: !_isTodaySelected,
+                          selected: !_isTodayPinjamSelected,
                           onSelected: (_) => _pickManualDate(),
                         ),
                       ),
@@ -215,16 +308,16 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                   const SizedBox(height: 10),
                   InkWell(
                     borderRadius: BorderRadius.circular(14),
-                    onTap: _isTodaySelected ? null : _pickManualDate,
+                    onTap: !_isTodayPinjamSelected ? _pickManualDate : null,
                     child: InputDecorator(
                       decoration: _inputDecoration('Tanggal terpilih'),
                       child: Text(
-                        _selectedDate == null
+                        _selectedPinjamDate == null
                             ? 'Belum dipilih'
-                            : _formatDate(_selectedDate!),
+                            : _formatDate(_selectedPinjamDate!),
                         style: TextStyle(
                           fontSize: 14,
-                          color: _selectedDate == null
+                          color: _selectedPinjamDate == null
                               ? const Color(0xFF94A3B8)
                               : const Color(0xFF0F172A),
                         ),
@@ -235,6 +328,64 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                     const SizedBox(height: 6),
                     Text(
                       _tanggalError!,
+                      style: const TextStyle(
+                        color: Color(0xFFB91C1C),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Rencana Pengembalian',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final hari in _opsiDurasiHari)
+                        ChoiceChip(
+                          label: Text('$hari hari'),
+                          selected: _selectedDurasiHari == hari,
+                          onSelected: (_) => _pickDurasiCepat(hari),
+                        ),
+                      ChoiceChip(
+                        label: const Text('Atur manual'),
+                        selected: _selectedDurasiHari == null,
+                        onSelected: (_) => _pickManualPengembalianDate(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _pickManualPengembalianDate,
+                    child: InputDecorator(
+                      decoration: _inputDecoration(
+                        'Tanggal pengembalian terpilih',
+                      ),
+                      child: Text(
+                        _selectedPengembalianDate == null
+                            ? 'Belum dipilih'
+                            : _formatDate(_selectedPengembalianDate!),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: _selectedPengembalianDate == null
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_tanggalPengembalianError != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _tanggalPengembalianError!,
                       style: const TextStyle(
                         color: Color(0xFFB91C1C),
                         fontSize: 12,
@@ -276,6 +427,7 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
     );
   }
 
+  // Menyediakan gaya input yang konsisten untuk semua field form.
   InputDecoration _inputDecoration(String label, {String? hint}) {
     return InputDecoration(
       labelText: label,
