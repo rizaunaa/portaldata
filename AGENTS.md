@@ -1,1 +1,1 @@
-# tambahkan komentar disetiap fungsi dan badan fungsi
+# tambahkan komentar disetiap fungsi dan badan fungsi yang jelas dalam bahasa indonesia
