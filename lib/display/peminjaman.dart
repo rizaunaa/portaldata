@@ -161,43 +161,49 @@ class PeminjamanList extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Icon(
-                  dipinjam
-                      ? Icons.radio_button_unchecked_rounded
-                      : Icons.check_circle_rounded,
-                  color: dipinjam
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFF16A34A),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: dipinjam
-                        ? const Color(0xFFFEF4D8)
-                        : const Color(0xFFDFF6E6),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    item.status,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: dipinjam
-                          ? const Color(0xFF8A6200)
-                          : const Color(0xFF1A6A39),
+                const SizedBox(width: 10),
+                // Menampilkan badge status di atas dan tombol hapus di bawah.
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: dipinjam
+                            ? const Color(0xFFFEF4D8)
+                            : const Color(0xFFDFF6E6),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        item.status,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: dipinjam
+                              ? const Color(0xFF8A6200)
+                              : const Color(0xFF1A6A39),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Hapus data',
-                  onPressed: () => onDeleteItem(item),
-                  icon: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: Color(0xFFDC2626),
-                  ),
+                    const SizedBox(height: 4),
+                    IconButton(
+                      tooltip: 'Hapus data',
+                      onPressed: () => onDeleteItem(item),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
