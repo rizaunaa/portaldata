@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "portaldata" "\0"
+            VALUE "FileDescription", "Barangku Dipinjam" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "portaldata" "\0"
+            VALUE "InternalName", "Barangku Dipinjam" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "portaldata.exe" "\0"
-            VALUE "ProductName", "portaldata" "\0"
+            VALUE "OriginalFilename", "Barangku Dipinjam.exe" "\0"
+            VALUE "ProductName", "Barangku Dipinjam" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
