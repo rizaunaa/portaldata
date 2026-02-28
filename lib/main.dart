@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:portaldata/display/crudpinjam.dart';
 import 'package:portaldata/display/peminjaman.dart';
 import 'package:portaldata/display/status_peminjaman_dialog.dart';
+import 'package:portaldata/servis/pengingat_service.dart';
 import 'package:portaldata/servis/peminjaman_service.dart';
 import 'package:portaldata/splash.dart';
 
@@ -9,6 +10,11 @@ Future<void> main() async {
   // Menjalankan inisialisasi binding dan storage sebelum aplikasi dibuka.
   WidgetsFlutterBinding.ensureInitialized();
   await PeminjamanService.instance.init();
+  // Menyiapkan notifikasi dan sinkronisasi jadwal awal saat app pertama kali berjalan.
+  await PengingatService.instance.init();
+  await PengingatService.instance.sinkronkanSemuaPengingat(
+    PeminjamanService.instance.getAll(),
+  );
   runApp(const MainApp());
 }
 
@@ -24,9 +30,7 @@ class MainApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF3F5F9),
         useMaterial3: true,
       ),
-      home: const SplashGate(
-        child: HomePage(),
-      ),
+      home: const SplashGate(child: HomePage()),
     );
   }
 }
@@ -76,6 +80,8 @@ class _HomePageState extends State<HomePage> {
     if (result == null) return;
 
     final saved = await PeminjamanService.instance.add(result);
+    // Menjadwalkan pengingat H-1/H setelah item baru berhasil disimpan.
+    await PengingatService.instance.jadwalkanPengingatUntukItem(saved);
     if (!mounted) return;
 
     setState(() {
@@ -90,6 +96,8 @@ class _HomePageState extends State<HomePage> {
 
     final updated = item.copyWith(status: 'Dikembalikan');
     await PeminjamanService.instance.update(updated);
+    // Membatalkan pengingat karena item sudah dikembalikan.
+    await PengingatService.instance.batalkanPengingatUntukItem(updated);
     if (!mounted) return;
 
     final index = _items.indexOf(item);
@@ -104,6 +112,8 @@ class _HomePageState extends State<HomePage> {
     final shouldDelete = await showHapusPinjamDialog(context, item);
     if (!shouldDelete) return;
 
+    // Membatalkan pengingat terlebih dahulu agar notifikasi item terhapus tidak muncul lagi.
+    await PengingatService.instance.batalkanPengingatUntukItem(item);
     await PeminjamanService.instance.delete(item);
     if (!mounted) return;
 
@@ -225,9 +235,9 @@ class _HomePageState extends State<HomePage> {
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF0F766E).withValues(
-                                alpha: 0.35,
-                              ),
+                              color: const Color(
+                                0xFF0F766E,
+                              ).withValues(alpha: 0.35),
                               blurRadius: 14,
                               offset: const Offset(0, 5),
                             ),
