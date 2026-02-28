@@ -80,7 +80,7 @@ class SplashScreen extends StatelessWidget {
             FlutterLogo(size: 90),
             SizedBox(height: 16),
             Text(
-              'PortalData',
+              'Pinjam Barang',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
