@@ -80,7 +80,7 @@ class SplashScreen extends StatelessWidget {
             FlutterLogo(size: 90),
             SizedBox(height: 16),
             Text(
-              'Pinjam Barang',
+              'Barangku Dipinjam',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
