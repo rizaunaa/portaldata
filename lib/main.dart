@@ -471,7 +471,7 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         _items
           ..clear()
-          ..addAll(saved.reversed);
+          ..addAll(saved);
       });
       _showInfo('Restore berhasil: ${saved.length} data dimuat.');
     } catch (e) {

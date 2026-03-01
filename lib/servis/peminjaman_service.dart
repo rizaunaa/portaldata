@@ -50,10 +50,11 @@ class PeminjamanService {
     // Menghapus semua data lama agar isi box sama persis dengan file restore.
     await _box.clear();
     final hasil = <PeminjamanItem>[];
-    // Menyimpan ulang item satu per satu sambil menempelkan key Hive baru.
-    for (final item in items) {
+    // Menyimpan dari data paling lama ke terbaru agar urutan default getAll tetap konsisten.
+    for (final item in items.reversed) {
       final key = await _box.add(item.toMap());
-      hasil.add(item.copyWith(hiveKey: key));
+      // Menjaga hasil return tetap mengikuti urutan list input.
+      hasil.insert(0, item.copyWith(hiveKey: key));
     }
     return hasil;
   }
