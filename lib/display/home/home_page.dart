@@ -1,15 +1,13 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:portaldata/display/crudpinjam.dart';
+import 'package:portaldata/display/home/home_actions_service.dart';
 import 'package:portaldata/display/home/home_controller.dart';
+import 'package:portaldata/display/home/widgets/home_control_panel.dart';
+import 'package:portaldata/display/home/widgets/home_top_bar.dart';
 import 'package:portaldata/display/offcanvas_menu.dart';
 import 'package:portaldata/display/peminjaman.dart';
 import 'package:portaldata/display/status_peminjaman_dialog.dart';
-import 'package:portaldata/servis/audit_service.dart';
-import 'package:portaldata/servis/backup_laporan_service.dart';
-import 'package:portaldata/servis/pengingat_service.dart';
-import 'package:portaldata/servis/peminjaman_service.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -23,6 +21,8 @@ class _HomePageState extends State<HomePage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   // Menyimpan state + logic filter/sort/list agar halaman lebih modular.
   final HomeController _controller = HomeController();
+  // Menyimpan service aksi agar use-case halaman terpusat dan mudah dirawat.
+  final HomeActionsService _actions = HomeActionsService();
   // Menyimpan query pencarian agar daftar bisa difilter realtime.
   final TextEditingController _searchController = TextEditingController();
 
@@ -59,15 +59,12 @@ class _HomePageState extends State<HomePage> {
   // Mengambil semua data peminjaman dari penyimpanan lokal.
   Future<void> _loadItems() async {
     try {
-      final savedItems = PeminjamanService.instance.getAll();
+      final savedItems = await _actions.loadItems();
       _controller.setItems(savedItems);
     } catch (e) {
       // Menampilkan notifikasi error saat baca data gagal.
       if (mounted) _showError('Gagal memuat data peminjaman.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR LOAD',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR LOAD', error: e);
     } finally {
       if (mounted) _controller.setLoading(false);
     }
@@ -78,23 +75,14 @@ class _HomePageState extends State<HomePage> {
     try {
       final result = await showTambahPinjamDialog(context);
       if (result == null) return;
-
-      final saved = await PeminjamanService.instance.add(result);
-      // Menjadwalkan pengingat H-1/H setelah item baru berhasil disimpan.
-      await PengingatService.instance.jadwalkanPengingatUntukItem(saved);
-      await AuditService.instance.tambahLog(
-        action: 'TAMBAH',
-        description: 'Tambah pinjam: ${saved.nama} - ${saved.barang}',
-      );
+      // Menyimpan item baru via service aksi agar alur tambah terpusat.
+      final saved = await _actions.tambahItem(result);
       if (!mounted) return;
       _controller.insertItem(saved);
     } catch (e) {
       // Menampilkan notifikasi error saat proses tambah gagal.
       if (mounted) _showError('Gagal menambah data peminjaman.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR TAMBAH',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR TAMBAH', error: e);
     }
   }
 
@@ -103,27 +91,14 @@ class _HomePageState extends State<HomePage> {
     try {
       final result = await showEditPinjamDialog(context, item);
       if (result == null) return;
-
-      await PeminjamanService.instance.update(result);
-      // Menyesuaikan jadwal reminder setelah data item diperbarui.
-      if (result.sudahDikembalikan) {
-        await PengingatService.instance.batalkanPengingatUntukItem(result);
-      } else {
-        await PengingatService.instance.jadwalkanPengingatUntukItem(result);
-      }
-      await AuditService.instance.tambahLog(
-        action: 'EDIT',
-        description: 'Edit pinjam: ${result.nama} - ${result.barang}',
-      );
+      // Mengirim hasil edit ke service agar sinkronisasi reminder ikut dijalankan.
+      await _actions.editItem(result);
       if (!mounted) return;
       _controller.updateItemByHiveKey(item.hiveKey, result);
     } catch (e) {
       // Menampilkan notifikasi error saat proses edit gagal.
       if (mounted) _showError('Gagal memperbarui data peminjaman.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR EDIT',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR EDIT', error: e);
     }
   }
 
@@ -132,24 +107,14 @@ class _HomePageState extends State<HomePage> {
     try {
       final shouldUpdate = await showStatusPeminjamanDialog(context, item);
       if (shouldUpdate != true) return;
-
-      final updated = item.copyWith(status: 'Dikembalikan');
-      await PeminjamanService.instance.update(updated);
-      // Membatalkan pengingat karena item sudah dikembalikan.
-      await PengingatService.instance.batalkanPengingatUntukItem(updated);
-      await AuditService.instance.tambahLog(
-        action: 'DIKEMBALIKAN',
-        description: 'Selesai: ${updated.nama} - ${updated.barang}',
-      );
+      // Menandai item selesai melalui service agar persistence + reminder tetap konsisten.
+      final updated = await _actions.tandaiDikembalikan(item);
       if (!mounted) return;
       _controller.updateItemByHiveKey(item.hiveKey, updated);
     } catch (e) {
       // Menampilkan notifikasi error saat update status gagal.
       if (mounted) _showError('Gagal memperbarui status peminjaman.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR STATUS',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR STATUS', error: e);
     }
   }
 
@@ -158,121 +123,48 @@ class _HomePageState extends State<HomePage> {
     try {
       final shouldDelete = await showHapusPinjamDialog(context, item);
       if (!shouldDelete) return;
-
-      // Membatalkan pengingat terlebih dahulu agar notifikasi item terhapus tidak muncul lagi.
-      await PengingatService.instance.batalkanPengingatUntukItem(item);
-      await PeminjamanService.instance.delete(item);
-      await AuditService.instance.tambahLog(
-        action: 'HAPUS',
-        description: 'Hapus pinjam: ${item.nama} - ${item.barang}',
-      );
+      // Menghapus item melalui service agar pengingat ikut dibersihkan.
+      await _actions.hapusItem(item);
       if (!mounted) return;
       _controller.removeItemByHiveKey(item.hiveKey);
     } catch (e) {
       // Menampilkan notifikasi error saat proses hapus gagal.
       if (mounted) _showError('Gagal menghapus data peminjaman.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR HAPUS',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR HAPUS', error: e);
     }
-  }
-
-  // Menstandarkan nomor WA agar kompatibel dengan URL `wa.me`.
-  String _normalisasiNomorWa(String nomor) {
-    var hasil = nomor.trim().replaceAll(RegExp(r'[^0-9+]'), '');
-    if (hasil.startsWith('+')) {
-      hasil = hasil.substring(1);
-    }
-    if (hasil.startsWith('0')) {
-      hasil = '62${hasil.substring(1)}';
-    }
-    return hasil;
-  }
-
-  // Mengecek apakah item perlu masuk kandidat reminder WA massal.
-  bool _perluReminderWaMassal(PeminjamanItem item) {
-    if (item.sudahDikembalikan) return false;
-    if (item.nomorWa.trim().isEmpty) return false;
-    if (!item.punyaTanggalPengembalian) return false;
-    final jatuhTempo = _controller.parseTanggalLokal(item.tanggalPengembalian);
-    if (jatuhTempo == null) return false;
-    final now = DateTime.now();
-    final hariIni = DateTime(now.year, now.month, now.day);
-    final tempo = DateTime(jatuhTempo.year, jatuhTempo.month, jatuhTempo.day);
-    final selisih = tempo.difference(hariIni).inDays;
-    return selisih <= 1;
   }
 
   // Mengirim reminder WA massal untuk item H-1, H, dan terlambat.
   Future<void> _kirimReminderWaMassal() async {
-    final targets = _controller.items.where(_perluReminderWaMassal).toList();
-    if (targets.isEmpty) {
-      _showInfo('Tidak ada kandidat reminder WA saat ini.');
-      return;
-    }
-
-    // Mengurutkan target berdasarkan jatuh tempo agar prioritas mendesak dikirim dulu.
-    targets.sort((a, b) {
-      final aDate =
-          _controller.parseTanggalLokal(a.tanggalPengembalian) ??
-          DateTime(9999);
-      final bDate =
-          _controller.parseTanggalLokal(b.tanggalPengembalian) ??
-          DateTime(9999);
-      return aDate.compareTo(bDate);
-    });
-
-    var berhasil = 0;
-    for (final item in targets) {
-      try {
-        final nomor = _normalisasiNomorWa(item.nomorWa);
-        final pesan = Uri.encodeComponent(
-          'Halo ${item.nama}, pengingat peminjaman "${item.barang}". '
-          'Jadwal pengembalian: ${item.tanggalPengembalian}.',
-        );
-        final uri = Uri.parse('https://wa.me/$nomor?text=$pesan');
-        final opened = await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
-        if (opened) {
-          berhasil++;
-        }
-      } catch (_) {
-        // Melanjutkan iterasi agar item lain tetap diproses walaupun satu gagal.
+    try {
+      // Mendelegasikan proses WA massal ke service agar logika bisnis tidak menumpuk di UI.
+      final berhasil = await _actions.kirimWaMassal(
+        items: _controller.items,
+        controller: _controller,
+      );
+      if (!mounted) return;
+      if (berhasil == 0) {
+        _showInfo('Tidak ada kandidat reminder WA saat ini.');
+      } else {
+        _showInfo('Reminder WA dibuka untuk $berhasil peminjam.');
       }
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+    } catch (e) {
+      // Menampilkan notifikasi error jika proses WA massal gagal total.
+      if (mounted) _showError('Gagal menjalankan reminder WA massal.');
+      await _actions.logError(action: 'ERROR WA MASSAL', error: e);
     }
-
-    if (!mounted) return;
-    _showInfo(
-      'Reminder WA dibuka untuk $berhasil dari ${targets.length} peminjam.',
-    );
-    await AuditService.instance.tambahLog(
-      action: 'WA MASSAL',
-      description: 'WA massal: $berhasil/${targets.length} berhasil dibuka.',
-    );
   }
 
   // Mengekspor backup JSON dari seluruh data peminjaman saat ini.
   Future<void> _backupData() async {
     try {
-      final path = await BackupLaporanService.instance.exportBackupJson(
-        _controller.items,
-      );
+      // Meminta service membuat file backup JSON agar detail IO terisolasi dari layer UI.
+      final path = await _actions.backupJson(_controller.items);
       _showInfo('Backup tersimpan di: $path');
-      await AuditService.instance.tambahLog(
-        action: 'BACKUP',
-        description: 'Backup JSON: $path',
-      );
     } catch (e) {
       // Menampilkan notifikasi error jika proses backup gagal.
       _showError('Gagal membuat backup data.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR BACKUP',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR BACKUP', error: e);
     }
   }
 
@@ -286,80 +178,48 @@ class _HomePageState extends State<HomePage> {
       if (file == null || file.files.isEmpty) return;
       final path = file.files.single.path;
       if (path == null || path.isEmpty) return;
-
-      final imported = await BackupLaporanService.instance.importBackupJson(
-        path,
-      );
-      final saved = await PeminjamanService.instance.replaceAll(imported);
-      await PengingatService.instance.sinkronkanSemuaPengingat(saved);
-      await AuditService.instance.tambahLog(
-        action: 'RESTORE',
-        description: 'Restore JSON dari: $path (total ${saved.length} item)',
-      );
+      // Menjalankan restore via service agar data + reminder tersinkron dalam satu alur.
+      final saved = await _actions.restoreFromJsonPath(path);
       if (!mounted) return;
       _controller.setItems(saved);
       _showInfo('Restore berhasil: ${saved.length} data dimuat.');
     } catch (e) {
       // Menampilkan notifikasi error jika restore gagal.
       if (mounted) _showError('Gagal restore data backup.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR RESTORE',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR RESTORE', error: e);
     }
   }
 
   // Mengekspor laporan CSV untuk bulan berjalan berdasarkan tanggal pinjam.
   Future<void> _exportCsvBulanIni() async {
     try {
-      final now = DateTime.now();
-      final path = await BackupLaporanService.instance.exportCsvBulanan(
-        items: _controller.items,
-        month: now.month,
-        year: now.year,
-      );
+      // Memicu export CSV bulan ini lewat service agar aturan laporan terpusat.
+      final path = await _actions.exportCsvBulanIni(_controller.items);
       _showInfo('Laporan CSV tersimpan di: $path');
-      await AuditService.instance.tambahLog(
-        action: 'EXPORT CSV',
-        description: 'Export CSV bulan ini: $path',
-      );
     } catch (e) {
       // Menampilkan notifikasi error jika export CSV gagal.
       _showError('Gagal export laporan CSV.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR CSV',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR CSV', error: e);
     }
   }
 
   // Mengekspor laporan PDF untuk bulan berjalan berdasarkan tanggal pinjam.
   Future<void> _exportPdfBulanIni() async {
     try {
-      final now = DateTime.now();
-      final path = await BackupLaporanService.instance.exportPdfBulanan(
-        items: _controller.items,
-        month: now.month,
-        year: now.year,
-      );
+      // Memicu export PDF bulan ini lewat service agar aturan laporan terpusat.
+      final path = await _actions.exportPdfBulanIni(_controller.items);
       _showInfo('Laporan PDF tersimpan di: $path');
-      await AuditService.instance.tambahLog(
-        action: 'EXPORT PDF',
-        description: 'Export PDF bulan ini: $path',
-      );
     } catch (e) {
       // Menampilkan notifikasi error jika export PDF gagal.
       _showError('Gagal export laporan PDF.');
-      await AuditService.instance.tambahLog(
-        action: 'ERROR PDF',
-        description: e.toString(),
-      );
+      await _actions.logError(action: 'ERROR PDF', error: e);
     }
   }
 
   // Menampilkan dialog sederhana berisi daftar log audit terbaru.
   Future<void> _lihatAuditTrail() async {
-    final logs = AuditService.instance.getAll();
+    // Mengambil data audit dari service agar sumber data konsisten.
+    final logs = _actions.getAuditTrail();
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -447,39 +307,7 @@ class _HomePageState extends State<HomePage> {
           body: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-                  child: Row(
-                    children: [
-                      Material(
-                        color: Colors.transparent,
-                        child: IconButton(
-                          onPressed: _openOffcanvas,
-                          icon: const Icon(
-                            Icons.menu_rounded,
-                            size: 28,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                      ),
-                      const Expanded(
-                        child: Center(
-                          child: Text(
-                            'Dashboard',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Arial',
-                              fontSize: 36,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E293B),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
+                HomeTopBar(onOpenMenu: _openOffcanvas),
                 const SizedBox(height: 11),
                 Expanded(
                   child: Container(
@@ -503,141 +331,22 @@ class _HomePageState extends State<HomePage> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
-                              child: Row(
-                                children: [
-                                  const Text(
-                                    'Peminjam',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.primary.withValues(
-                                        alpha: 0.12,
-                                      ),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      '${filteredItems.length}/${_controller.items.length}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        color: colorScheme.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                              ),
-                              child: TextField(
-                                controller: _searchController,
-                                // Memperbarui daftar saat query berubah agar hasil langsung terlihat.
-                                onChanged: _controller.setSearchQuery,
-                                decoration: InputDecoration(
-                                  hintText: 'Cari nama/barang/tanggal...',
-                                  prefixIcon: const Icon(Icons.search_rounded),
-                                  suffixIcon: _searchController.text.isEmpty
-                                      ? null
-                                      : IconButton(
-                                          onPressed: () {
-                                            _searchController.clear();
-                                            _controller.setSearchQuery('');
-                                          },
-                                          icon: const Icon(Icons.close_rounded),
-                                        ),
-                                  filled: true,
-                                  fillColor: const Color(0xFFF8FAFC),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE2E8F0),
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE2E8F0),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                              ),
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  for (final value in StatusFilter.values)
-                                    ChoiceChip(
-                                      label: Text(
-                                        _controller.labelStatusFilter(value),
-                                      ),
-                                      selected:
-                                          _controller.statusFilter == value,
-                                      onSelected: (_) {
-                                        _controller.setStatusFilter(value);
-                                      },
-                                    ),
-                                  PopupMenuButton<SortFilter>(
-                                    onSelected: (value) {
-                                      _controller.setSortFilter(value);
-                                    },
-                                    itemBuilder: (context) {
-                                      return SortFilter.values
-                                          .map(
-                                            (value) =>
-                                                PopupMenuItem<SortFilter>(
-                                                  value: value,
-                                                  child: Text(
-                                                    _controller.labelSortFilter(
-                                                      value,
-                                                    ),
-                                                  ),
-                                                ),
-                                          )
-                                          .toList();
-                                    },
-                                    child: Chip(
-                                      avatar: const Icon(
-                                        Icons.sort_rounded,
-                                        size: 18,
-                                      ),
-                                      label: Text(
-                                        _controller.labelSortFilter(
-                                          _controller.sortFilter,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Container(
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                              ),
-                              height: 1,
-                              color: const Color(0xFFE6EAF0),
+                            HomeControlPanel(
+                              filteredCount: filteredItems.length,
+                              totalCount: _controller.items.length,
+                              colorScheme: colorScheme,
+                              searchController: _searchController,
+                              onSearchChanged: _controller.setSearchQuery,
+                              onClearSearch: () {
+                                _searchController.clear();
+                                _controller.setSearchQuery('');
+                              },
+                              statusFilter: _controller.statusFilter,
+                              onSelectStatus: _controller.setStatusFilter,
+                              statusLabelBuilder: _controller.labelStatusFilter,
+                              sortFilter: _controller.sortFilter,
+                              onSelectSort: _controller.setSortFilter,
+                              sortLabelBuilder: _controller.labelSortFilter,
                             ),
                             Expanded(
                               child: _controller.isLoading
