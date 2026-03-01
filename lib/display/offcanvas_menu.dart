@@ -32,6 +32,7 @@ class OffcanvasMenu extends StatelessWidget {
               child: Text(
                 'Menu Cepat',
                 style: TextStyle(
+                  fontFamily: 'Arial',
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
@@ -42,7 +43,11 @@ class OffcanvasMenu extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'Akses fitur penting dari panel samping.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                style: TextStyle(
+                  fontFamily: 'Arial',
+                  fontSize: 13,
+                  color: Color(0xFF64748B),
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -106,7 +111,7 @@ class _OffcanvasActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon),
-      title: Text(label),
+      title: Text(label, style: const TextStyle(fontFamily: 'Arial')),
       onTap: () => _handleTap(context),
     );
   }
