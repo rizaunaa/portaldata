@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:portaldata/display/crudpinjam.dart';
+import 'package:portaldata/display/offcanvas_menu.dart';
 import 'package:portaldata/display/peminjaman.dart';
 import 'package:portaldata/display/status_peminjaman_dialog.dart';
 import 'package:portaldata/servis/audit_service.dart';
@@ -619,88 +620,6 @@ class _HomePageState extends State<HomePage> {
     _scaffoldKey.currentState?.openDrawer();
   }
 
-  // Membangun konten offcanvas berisi pintasan fitur data dan aksi cepat.
-  Widget _buildOffcanvasMenu() {
-    return Drawer(
-      width: 300,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Text(
-                'Menu Cepat',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Akses fitur penting dari panel samping.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.notifications_active_outlined),
-              title: const Text('WA Massal'),
-              onTap: () async {
-                Navigator.pop(context);
-                await _kirimReminderWaMassal();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.backup_outlined),
-              title: const Text('Backup JSON'),
-              onTap: () async {
-                Navigator.pop(context);
-                await _backupData();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.restore_page_outlined),
-              title: const Text('Restore JSON'),
-              onTap: () async {
-                Navigator.pop(context);
-                await _restoreData();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.table_chart_outlined),
-              title: const Text('Export CSV Bulan Ini'),
-              onTap: () async {
-                Navigator.pop(context);
-                await _exportCsvBulanIni();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
-              title: const Text('Export PDF Bulan Ini'),
-              onTap: () async {
-                Navigator.pop(context);
-                await _exportPdfBulanIni();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.history_edu_outlined),
-              title: const Text('Lihat Audit Trail'),
-              onTap: () async {
-                Navigator.pop(context);
-                await _lihatAuditTrail();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // Mengembalikan label status untuk ditampilkan pada ChoiceChip.
   String _labelStatusFilter(_StatusFilter value) {
     switch (value) {
@@ -738,7 +657,14 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: const Color(0xFFF3F5F9),
-      drawer: _buildOffcanvasMenu(),
+      drawer: OffcanvasMenu(
+        onWaMassal: _kirimReminderWaMassal,
+        onBackupJson: _backupData,
+        onRestoreJson: _restoreData,
+        onExportCsv: _exportCsvBulanIni,
+        onExportPdf: _exportPdfBulanIni,
+        onAuditTrail: _lihatAuditTrail,
+      ),
       body: SafeArea(
         child: Column(
           children: [
