@@ -7,7 +7,20 @@ Future<PeminjamanItem?> showTambahPinjamDialog(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const _TambahPinjamSheet(),
+    builder: (_) => const _PinjamSheet(),
+  );
+}
+
+// Menampilkan bottom sheet untuk mengedit data peminjaman yang sudah ada.
+Future<PeminjamanItem?> showEditPinjamDialog(
+  BuildContext context,
+  PeminjamanItem item,
+) {
+  return showModalBottomSheet<PeminjamanItem>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _PinjamSheet(initialItem: item),
   );
 }
 
@@ -44,15 +57,17 @@ Future<bool> showHapusPinjamDialog(
   return result ?? false;
 }
 
-class _TambahPinjamSheet extends StatefulWidget {
-  const _TambahPinjamSheet();
+class _PinjamSheet extends StatefulWidget {
+  const _PinjamSheet({this.initialItem});
+
+  final PeminjamanItem? initialItem;
 
   // Membuat state untuk halaman form tambah peminjaman.
   @override
-  State<_TambahPinjamSheet> createState() => _TambahPinjamSheetState();
+  State<_PinjamSheet> createState() => _PinjamSheetState();
 }
 
-class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
+class _PinjamSheetState extends State<_PinjamSheet> {
   // Menyimpan referensi form untuk proses validasi.
   final _formKey = GlobalKey<FormState>();
   // Menyimpan input nama peminjam.
@@ -80,6 +95,21 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
   @override
   void initState() {
     super.initState();
+    // Mengisi field saat mode edit agar pengguna bisa memperbarui data lama.
+    if (widget.initialItem != null) {
+      final item = widget.initialItem!;
+      _namaController.text = item.nama;
+      _nomorWaController.text = item.nomorWa;
+      _barangController.text = item.barang;
+      final parsedPinjam = _parseTanggal(item.tanggal);
+      final parsedKembali = _parseTanggal(item.tanggalPengembalian);
+      _selectedPinjamDate = parsedPinjam ?? DateTime.now();
+      _selectedPengembalianDate = parsedKembali;
+      _isTodayPinjamSelected = false;
+      _selectedDurasiHari = null;
+      return;
+    }
+
     _selectedPengembalianDate = _hitungTanggalPengembalian(
       _selectedPinjamDate,
       _selectedDurasiHari,
@@ -115,6 +145,37 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
     return pinjamDate.add(Duration(days: durasiHari));
   }
 
+  // Mengubah teks tanggal format `dd MMM yyyy` menjadi DateTime untuk mode edit.
+  DateTime? _parseTanggal(String value) {
+    final bagian = value.trim().split(RegExp(r'\s+'));
+    if (bagian.length != 3) return null;
+    final day = int.tryParse(bagian[0]);
+    final year = int.tryParse(bagian[2]);
+    if (day == null || year == null) return null;
+
+    const monthMap = <String, int>{
+      'jan': 1,
+      'feb': 2,
+      'mar': 3,
+      'apr': 4,
+      'mei': 5,
+      'may': 5,
+      'jun': 6,
+      'jul': 7,
+      'agu': 8,
+      'aug': 8,
+      'sep': 9,
+      'okt': 10,
+      'oct': 10,
+      'nov': 11,
+      'des': 12,
+      'dec': 12,
+    };
+    final month = monthMap[bagian[1].toLowerCase()];
+    if (month == null) return null;
+    return DateTime(year, month, day);
+  }
+
   // Menyimpan data baru setelah semua field valid.
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
@@ -133,11 +194,13 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
 
     Navigator.of(context).pop(
       PeminjamanItem(
+        hiveKey: widget.initialItem?.hiveKey,
         nama: _namaController.text.trim(),
         nomorWa: _nomorWaController.text.trim(),
         barang: _barangController.text.trim(),
         tanggal: _formatDate(_selectedPinjamDate!),
         tanggalPengembalian: _formatDate(_selectedPengembalianDate!),
+        status: widget.initialItem?.status ?? 'Dipinjam',
       ),
     );
   }
@@ -268,8 +331,10 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Tambah Peminjaman',
+                  Text(
+                    widget.initialItem == null
+                        ? 'Tambah Peminjaman'
+                        : 'Edit Peminjaman',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -432,7 +497,9 @@ class _TambahPinjamSheetState extends State<_TambahPinjamSheet> {
                             backgroundColor: colorScheme.primary,
                             minimumSize: const Size.fromHeight(48),
                           ),
-                          child: const Text('Simpan'),
+                          child: Text(
+                            widget.initialItem == null ? 'Simpan' : 'Perbarui',
+                          ),
                         ),
                       ),
                     ],

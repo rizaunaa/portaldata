@@ -79,11 +79,13 @@ class PeminjamanList extends StatelessWidget {
     required this.items,
     required this.onTapItem,
     required this.onDeleteItem,
+    required this.onEditItem,
   });
 
   final List<PeminjamanItem> items;
   final ValueChanged<PeminjamanItem> onTapItem;
   final ValueChanged<PeminjamanItem> onDeleteItem;
+  final ValueChanged<PeminjamanItem> onEditItem;
 
   // Memetakan singkatan bulan Indonesia/umum ke angka bulan agar tanggal teks bisa diparse.
   static const Map<String, int> _monthMap = {
@@ -204,13 +206,24 @@ class PeminjamanList extends StatelessWidget {
     final uri = Uri.parse('https://wa.me/$nomorSiapPakai?text=$pesan');
 
     // Meluncurkan WhatsApp lalu memberi notifikasi jika aplikasi tidak tersedia.
-    final berhasil = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!berhasil && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('WhatsApp tidak dapat dibuka di perangkat ini.'),
-        ),
+    try {
+      final berhasil = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
       );
+      if (!berhasil && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('WhatsApp tidak dapat dibuka di perangkat ini.'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membuka WhatsApp.')),
+        );
+      }
     }
   }
 
@@ -373,6 +386,32 @@ class PeminjamanList extends StatelessWidget {
                               ),
                               side: const BorderSide(color: Color(0xFFCBD5E1)),
                               foregroundColor: const Color(0xFF0F766E),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 30,
+                          child: OutlinedButton.icon(
+                            // Menjalankan aksi edit data peminjaman untuk item aktif.
+                            onPressed: () => onEditItem(item),
+                            icon: const Icon(Icons.edit_outlined, size: 14),
+                            label: const Text(
+                              'Edit',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              foregroundColor: const Color(0xFF334155),
                             ),
                           ),
                         ),
