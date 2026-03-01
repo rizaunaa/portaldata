@@ -1,0 +1,126 @@
+{
+  "@@locale": "en",
+  "appName": "My Borrowed Items",
+  "dashboardTitle": "Dashboard",
+  "menuQuickTitle": "Quick Menu",
+  "menuQuickDesc": "Access important features from the side panel.",
+  "menuWaMassal": "Bulk WA",
+  "menuBackupJson": "Backup JSON",
+  "menuRestoreJson": "Restore JSON",
+  "menuExportCsv": "Export This Month CSV",
+  "menuExportPdf": "Export This Month PDF",
+  "menuAuditTrail": "View Audit Trail",
+  "menuLanguageTitle": "Language",
+  "menuLanguageSystem": "Follow System",
+  "menuLanguageId": "Bahasa Indonesia",
+  "menuLanguageEn": "English",
+  "borrowerSectionTitle": "Borrowers",
+  "searchHint": "Search name/item/date...",
+  "statusSemua": "All",
+  "statusDipinjam": "Borrowed",
+  "statusDikembalikan": "Returned",
+  "statusTerlambat": "Overdue",
+  "sortTerbaru": "Latest",
+  "sortTempoTerdekat": "Nearest due date",
+  "sortTempoTerjauh": "Farthest due date",
+  "sortNamaAZ": "Name A-Z",
+  "errorPrefix": "Error: {message}",
+  "@errorPrefix": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "msgLoadFailed": "Failed to load borrowing data.",
+  "msgAddFailed": "Failed to add borrowing data.",
+  "msgEditFailed": "Failed to update borrowing data.",
+  "msgStatusFailed": "Failed to update borrowing status.",
+  "msgDeleteFailed": "Failed to delete borrowing data.",
+  "msgNoWaCandidate": "No WA reminder candidates right now.",
+  "msgWaMassalDone": "WA reminder opened for {count} borrowers.",
+  "@msgWaMassalDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgWaMassalFailed": "Failed to run bulk WA reminder.",
+  "msgBackupDone": "Backup saved at: {path}",
+  "@msgBackupDone": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "msgBackupFailed": "Failed to create data backup.",
+  "msgRestoreDone": "Restore successful: {count} items loaded.",
+  "@msgRestoreDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgRestoreFailed": "Failed to restore backup data.",
+  "msgCsvDone": "CSV report saved at: {path}",
+  "@msgCsvDone": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "msgCsvFailed": "Failed to export CSV report.",
+  "msgPdfDone": "PDF report saved at: {path}",
+  "@msgPdfDone": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "msgPdfFailed": "Failed to export PDF report.",
+  "auditTitle": "Audit Trail",
+  "auditEmpty": "No activity logs yet.",
+  "close": "Close",
+  "emptyBorrowTitle": "No borrowing data yet",
+  "emptyBorrowDesc": "Press + to add new data",
+  "borrowDatePrefix": "Borrowed: {date}",
+  "@borrowDatePrefix": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "returnDatePrefix": "Return: {date}",
+  "@returnDatePrefix": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "returnDateNone": "Return: -",
+  "remainingTimePrefix": "Remaining time: {value}",
+  "@remainingTimePrefix": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "alreadyReturned": "Already returned",
+  "invalidDateFormat": "Invalid date format",
+  "dueToday": "Due today",
+  "daysRemaining": "{count} day(s) left",
+  "@daysRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysLate": "{count} day(s) overdue",
+  "@daysLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contact": "Contact",
+  "edit": "Edit",
+  "waNumberMissing": "Borrower's WhatsApp number is empty.",
+  "waUnavailable": "WhatsApp can't be opened on this device.",
+  "waOpenFailed": "Failed to open WhatsApp."
+}

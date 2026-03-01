@@ -1,0 +1,126 @@
+{
+  "@@locale": "id",
+  "appName": "Barangku Dipinjam",
+  "dashboardTitle": "Dashboard",
+  "menuQuickTitle": "Menu Cepat",
+  "menuQuickDesc": "Akses fitur penting dari panel samping.",
+  "menuWaMassal": "WA Massal",
+  "menuBackupJson": "Backup JSON",
+  "menuRestoreJson": "Restore JSON",
+  "menuExportCsv": "Export CSV Bulan Ini",
+  "menuExportPdf": "Export PDF Bulan Ini",
+  "menuAuditTrail": "Lihat Audit Trail",
+  "menuLanguageTitle": "Bahasa",
+  "menuLanguageSystem": "Ikuti Sistem",
+  "menuLanguageId": "Bahasa Indonesia",
+  "menuLanguageEn": "English",
+  "borrowerSectionTitle": "Peminjam",
+  "searchHint": "Cari nama/barang/tanggal...",
+  "statusSemua": "Semua",
+  "statusDipinjam": "Dipinjam",
+  "statusDikembalikan": "Dikembalikan",
+  "statusTerlambat": "Terlambat",
+  "sortTerbaru": "Terbaru",
+  "sortTempoTerdekat": "Tempo terdekat",
+  "sortTempoTerjauh": "Tempo terjauh",
+  "sortNamaAZ": "Nama A-Z",
+  "errorPrefix": "Error: {message}",
+  "@errorPrefix": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "msgLoadFailed": "Gagal memuat data peminjaman.",
+  "msgAddFailed": "Gagal menambah data peminjaman.",
+  "msgEditFailed": "Gagal memperbarui data peminjaman.",
+  "msgStatusFailed": "Gagal memperbarui status peminjaman.",
+  "msgDeleteFailed": "Gagal menghapus data peminjaman.",
+  "msgNoWaCandidate": "Tidak ada kandidat reminder WA saat ini.",
+  "msgWaMassalDone": "Reminder WA dibuka untuk {count} peminjam.",
+  "@msgWaMassalDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgWaMassalFailed": "Gagal menjalankan reminder WA massal.",
+  "msgBackupDone": "Backup tersimpan di: {path}",
+  "@msgBackupDone": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "msgBackupFailed": "Gagal membuat backup data.",
+  "msgRestoreDone": "Restore berhasil: {count} data dimuat.",
+  "@msgRestoreDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgRestoreFailed": "Gagal restore data backup.",
+  "msgCsvDone": "Laporan CSV tersimpan di: {path}",
+  "@msgCsvDone": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "msgCsvFailed": "Gagal export laporan CSV.",
+  "msgPdfDone": "Laporan PDF tersimpan di: {path}",
+  "@msgPdfDone": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "msgPdfFailed": "Gagal export laporan PDF.",
+  "auditTitle": "Audit Trail",
+  "auditEmpty": "Belum ada log aktivitas.",
+  "close": "Tutup",
+  "emptyBorrowTitle": "Belum ada data peminjaman",
+  "emptyBorrowDesc": "Tekan tombol + untuk menambahkan data baru",
+  "borrowDatePrefix": "Pinjam: {date}",
+  "@borrowDatePrefix": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "returnDatePrefix": "Kembalikan: {date}",
+  "@returnDatePrefix": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "returnDateNone": "Kembalikan: -",
+  "remainingTimePrefix": "Sisa waktu: {value}",
+  "@remainingTimePrefix": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "alreadyReturned": "Sudah dikembalikan",
+  "invalidDateFormat": "Format tanggal tidak valid",
+  "dueToday": "Jatuh tempo hari ini",
+  "daysRemaining": "{count} hari lagi",
+  "@daysRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysLate": "Terlambat {count} hari",
+  "@daysLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contact": "Hubungi",
+  "edit": "Edit",
+  "waNumberMissing": "Nomor WhatsApp peminjam belum diisi.",
+  "waUnavailable": "WhatsApp tidak dapat dibuka di perangkat ini.",
+  "waOpenFailed": "Gagal membuka WhatsApp."
+}

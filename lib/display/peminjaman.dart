@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:portaldata/l10n/generated/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class PeminjamanItem {
@@ -125,23 +126,23 @@ class PeminjamanList extends StatelessWidget {
   }
 
   // Menghitung label dan warna sisa waktu berdasarkan tanggal pengembalian.
-  _SisaWaktuInfo _hitungSisaWaktu(PeminjamanItem item) {
+  _SisaWaktuInfo _hitungSisaWaktu(PeminjamanItem item, AppLocalizations l10n) {
     if (!item.punyaTanggalPengembalian) {
       return const _SisaWaktuInfo(label: '-', color: Color(0xFF64748B));
     }
 
     if (item.sudahDikembalikan) {
-      return const _SisaWaktuInfo(
-        label: 'Sudah dikembalikan',
-        color: Color(0xFF1A6A39),
+      return _SisaWaktuInfo(
+        label: l10n.alreadyReturned,
+        color: const Color(0xFF1A6A39),
       );
     }
 
     final jatuhTempo = _parseTanggalLokal(item.tanggalPengembalian);
     if (jatuhTempo == null) {
-      return const _SisaWaktuInfo(
-        label: 'Format tanggal tidak valid',
-        color: Color(0xFFB45309),
+      return _SisaWaktuInfo(
+        label: l10n.invalidDateFormat,
+        color: const Color(0xFFB45309),
       );
     }
 
@@ -156,7 +157,7 @@ class PeminjamanList extends StatelessWidget {
 
     if (selisihHari > 0) {
       return _SisaWaktuInfo(
-        label: '$selisihHari hari lagi',
+        label: l10n.daysRemaining(selisihHari),
         color: selisihHari <= 2
             ? const Color(0xFFB45309)
             : const Color(0xFF2563EB),
@@ -164,14 +165,14 @@ class PeminjamanList extends StatelessWidget {
     }
 
     if (selisihHari == 0) {
-      return const _SisaWaktuInfo(
-        label: 'Jatuh tempo hari ini',
-        color: Color(0xFFB45309),
+      return _SisaWaktuInfo(
+        label: l10n.dueToday,
+        color: const Color(0xFFB45309),
       );
     }
 
     return _SisaWaktuInfo(
-      label: 'Terlambat ${selisihHari.abs()} hari',
+      label: l10n.daysLate(selisihHari.abs()),
       color: const Color(0xFFB91C1C),
     );
   }
@@ -190,11 +191,12 @@ class PeminjamanList extends StatelessWidget {
 
   // Membuka WhatsApp eksternal untuk menghubungi peminjam berdasarkan nomor pada item.
   Future<void> _hubungiViaWa(BuildContext context, PeminjamanItem item) async {
+    final l10n = AppLocalizations.of(context)!;
     // Menampilkan info jika nomor belum diisi sehingga pengguna tahu alasan gagal.
     if (item.nomorWa.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nomor WhatsApp peminjam belum diisi.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.waNumberMissing)));
       return;
     }
 
@@ -212,47 +214,46 @@ class PeminjamanList extends StatelessWidget {
         mode: LaunchMode.externalApplication,
       );
       if (!berhasil && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('WhatsApp tidak dapat dibuka di perangkat ini.'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.waUnavailable)));
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal membuka WhatsApp.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.waOpenFailed)));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     // Menampilkan placeholder saat data peminjaman kosong.
     if (items.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: const [
+          children: [
             Icon(
               Icons.inventory_2_outlined,
               size: 42,
               color: Color(0xFF94A3B8),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Text(
-              'Belum ada data peminjaman',
-              style: TextStyle(
+              l10n.emptyBorrowTitle,
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF64748B),
               ),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
-              'Tekan tombol + untuk menambahkan data baru',
-              style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+              l10n.emptyBorrowDesc,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
             ),
           ],
         ),
@@ -271,12 +272,14 @@ class PeminjamanList extends StatelessWidget {
             .replaceAll(RegExp(r'\s+'), '')
             .toLowerCase();
         final dipinjam = normalizedStatus == 'dipinjam';
-        final statusLabel = dipinjam ? 'Dipinjam' : 'Dikembalikan';
-        final sisaWaktuInfo = _hitungSisaWaktu(item);
+        final statusLabel = dipinjam
+            ? l10n.statusDipinjam
+            : l10n.statusDikembalikan;
+        final sisaWaktuInfo = _hitungSisaWaktu(item, l10n);
         // Menentukan teks sisa waktu agar item yang sudah kembali tidak menampilkan awalan "Sisa waktu".
         final sisaWaktuLabel = item.sudahDikembalikan
-            ? 'Sudah dikembalikan'
-            : 'Sisa waktu: ${sisaWaktuInfo.label}';
+            ? l10n.alreadyReturned
+            : l10n.remainingTimePrefix(sisaWaktuInfo.label);
 
         return Slidable(
           key: ValueKey(item.hiveKey ?? '${item.nama}-${item.tanggal}-$index'),
@@ -371,8 +374,8 @@ class PeminjamanList extends StatelessWidget {
                               Icons.chat_bubble_outline_rounded,
                               size: 14,
                             ),
-                            label: const Text(
-                              'Hubungi',
+                            label: Text(
+                              l10n.contact,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -397,8 +400,8 @@ class PeminjamanList extends StatelessWidget {
                             // Menjalankan aksi edit data peminjaman untuk item aktif.
                             onPressed: () => onEditItem(item),
                             icon: const Icon(Icons.edit_outlined, size: 14),
-                            label: const Text(
-                              'Edit',
+                            label: Text(
+                              l10n.edit,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -515,6 +518,7 @@ class _InfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     // Mengelompokkan informasi utama peminjaman agar bisa dipakai ulang pada mode layout berbeda.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -536,7 +540,7 @@ class _InfoSection extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'Pinjam: ${item.tanggal}',
+          l10n.borrowDatePrefix(item.tanggal),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
@@ -544,8 +548,8 @@ class _InfoSection extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           item.punyaTanggalPengembalian
-              ? 'Kembalikan: ${item.tanggalPengembalian}'
-              : 'Kembalikan: -',
+              ? l10n.returnDatePrefix(item.tanggalPengembalian)
+              : l10n.returnDateNone,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 class HomeTopBar extends StatelessWidget {
-  const HomeTopBar({super.key, required this.onOpenMenu});
+  const HomeTopBar({super.key, required this.title, required this.onOpenMenu});
 
+  final String title;
   final VoidCallback onOpenMenu;
 
   // Membangun header halaman berisi tombol menu dan judul dashboard.
@@ -23,12 +24,12 @@ class HomeTopBar extends StatelessWidget {
               ),
             ),
           ),
-          const Expanded(
+          Expanded(
             child: Center(
               child: Text(
-                'Dashboard',
+                title,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: 'Arial',
                   fontSize: 36,
                   fontWeight: FontWeight.bold,

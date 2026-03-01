@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:portaldata/l10n/generated/app_localizations.dart';
 
 class SplashGate extends StatefulWidget {
-  const SplashGate({
-    super.key,
-    required this.child,
-  });
+  const SplashGate({super.key, required this.child});
 
   final Widget child;
 
@@ -71,17 +69,18 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       color: Colors.white,
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            FlutterLogo(size: 90),
-            SizedBox(height: 16),
+            const FlutterLogo(size: 90),
+            const SizedBox(height: 16),
             Text(
-              'Barangku Dipinjam',
-              style: TextStyle(
+              l10n.appName,
+              style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 color: Colors.black87,

@@ -8,9 +8,17 @@ import 'package:portaldata/display/home/widgets/home_top_bar.dart';
 import 'package:portaldata/display/offcanvas_menu.dart';
 import 'package:portaldata/display/peminjaman.dart';
 import 'package:portaldata/display/status_peminjaman_dialog.dart';
+import 'package:portaldata/l10n/generated/app_localizations.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({
+    super.key,
+    required this.currentLocale,
+    required this.onChangeLocale,
+  });
+
+  final Locale? currentLocale;
+  final ValueChanged<Locale?> onChangeLocale;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -50,10 +58,11 @@ class _HomePageState extends State<HomePage> {
 
   // Menampilkan snackbar error agar masalah tidak muncul sebagai crash.
   void _showError(String message) {
+    final l10n = AppLocalizations.of(context)!;
     // Menampilkan prefix Error agar pengguna paham bahwa aksi gagal.
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Error: $message')));
+    ).showSnackBar(SnackBar(content: Text(l10n.errorPrefix(message))));
   }
 
   // Mengambil semua data peminjaman dari penyimpanan lokal.
@@ -62,8 +71,12 @@ class _HomePageState extends State<HomePage> {
       final savedItems = await _actions.loadItems();
       _controller.setItems(savedItems);
     } catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error saat baca data gagal.
+        _showError(l10n.msgLoadFailed);
+      }
       // Menampilkan notifikasi error saat baca data gagal.
-      if (mounted) _showError('Gagal memuat data peminjaman.');
       await _actions.logError(action: 'ERROR LOAD', error: e);
     } finally {
       if (mounted) _controller.setLoading(false);
@@ -80,8 +93,11 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       _controller.insertItem(saved);
     } catch (e) {
-      // Menampilkan notifikasi error saat proses tambah gagal.
-      if (mounted) _showError('Gagal menambah data peminjaman.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error saat proses tambah gagal.
+        _showError(l10n.msgAddFailed);
+      }
       await _actions.logError(action: 'ERROR TAMBAH', error: e);
     }
   }
@@ -96,8 +112,11 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       _controller.updateItemByHiveKey(item.hiveKey, result);
     } catch (e) {
-      // Menampilkan notifikasi error saat proses edit gagal.
-      if (mounted) _showError('Gagal memperbarui data peminjaman.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error saat proses edit gagal.
+        _showError(l10n.msgEditFailed);
+      }
       await _actions.logError(action: 'ERROR EDIT', error: e);
     }
   }
@@ -112,8 +131,11 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       _controller.updateItemByHiveKey(item.hiveKey, updated);
     } catch (e) {
-      // Menampilkan notifikasi error saat update status gagal.
-      if (mounted) _showError('Gagal memperbarui status peminjaman.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error saat update status gagal.
+        _showError(l10n.msgStatusFailed);
+      }
       await _actions.logError(action: 'ERROR STATUS', error: e);
     }
   }
@@ -128,8 +150,11 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       _controller.removeItemByHiveKey(item.hiveKey);
     } catch (e) {
-      // Menampilkan notifikasi error saat proses hapus gagal.
-      if (mounted) _showError('Gagal menghapus data peminjaman.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error saat proses hapus gagal.
+        _showError(l10n.msgDeleteFailed);
+      }
       await _actions.logError(action: 'ERROR HAPUS', error: e);
     }
   }
@@ -137,6 +162,7 @@ class _HomePageState extends State<HomePage> {
   // Mengirim reminder WA massal untuk item H-1, H, dan terlambat.
   Future<void> _kirimReminderWaMassal() async {
     try {
+      final l10n = AppLocalizations.of(context)!;
       // Mendelegasikan proses WA massal ke service agar logika bisnis tidak menumpuk di UI.
       final berhasil = await _actions.kirimWaMassal(
         items: _controller.items,
@@ -144,13 +170,16 @@ class _HomePageState extends State<HomePage> {
       );
       if (!mounted) return;
       if (berhasil == 0) {
-        _showInfo('Tidak ada kandidat reminder WA saat ini.');
+        _showInfo(l10n.msgNoWaCandidate);
       } else {
-        _showInfo('Reminder WA dibuka untuk $berhasil peminjam.');
+        _showInfo(l10n.msgWaMassalDone(berhasil));
       }
     } catch (e) {
-      // Menampilkan notifikasi error jika proses WA massal gagal total.
-      if (mounted) _showError('Gagal menjalankan reminder WA massal.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error jika proses WA massal gagal total.
+        _showError(l10n.msgWaMassalFailed);
+      }
       await _actions.logError(action: 'ERROR WA MASSAL', error: e);
     }
   }
@@ -158,12 +187,16 @@ class _HomePageState extends State<HomePage> {
   // Mengekspor backup JSON dari seluruh data peminjaman saat ini.
   Future<void> _backupData() async {
     try {
+      final l10n = AppLocalizations.of(context)!;
       // Meminta service membuat file backup JSON agar detail IO terisolasi dari layer UI.
       final path = await _actions.backupJson(_controller.items);
-      _showInfo('Backup tersimpan di: $path');
+      _showInfo(l10n.msgBackupDone(path));
     } catch (e) {
-      // Menampilkan notifikasi error jika proses backup gagal.
-      _showError('Gagal membuat backup data.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error jika proses backup gagal.
+        _showError(l10n.msgBackupFailed);
+      }
       await _actions.logError(action: 'ERROR BACKUP', error: e);
     }
   }
@@ -181,11 +214,15 @@ class _HomePageState extends State<HomePage> {
       // Menjalankan restore via service agar data + reminder tersinkron dalam satu alur.
       final saved = await _actions.restoreFromJsonPath(path);
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
       _controller.setItems(saved);
-      _showInfo('Restore berhasil: ${saved.length} data dimuat.');
+      _showInfo(l10n.msgRestoreDone(saved.length));
     } catch (e) {
-      // Menampilkan notifikasi error jika restore gagal.
-      if (mounted) _showError('Gagal restore data backup.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error jika restore gagal.
+        _showError(l10n.msgRestoreFailed);
+      }
       await _actions.logError(action: 'ERROR RESTORE', error: e);
     }
   }
@@ -193,12 +230,16 @@ class _HomePageState extends State<HomePage> {
   // Mengekspor laporan CSV untuk bulan berjalan berdasarkan tanggal pinjam.
   Future<void> _exportCsvBulanIni() async {
     try {
+      final l10n = AppLocalizations.of(context)!;
       // Memicu export CSV bulan ini lewat service agar aturan laporan terpusat.
       final path = await _actions.exportCsvBulanIni(_controller.items);
-      _showInfo('Laporan CSV tersimpan di: $path');
+      _showInfo(l10n.msgCsvDone(path));
     } catch (e) {
-      // Menampilkan notifikasi error jika export CSV gagal.
-      _showError('Gagal export laporan CSV.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error jika export CSV gagal.
+        _showError(l10n.msgCsvFailed);
+      }
       await _actions.logError(action: 'ERROR CSV', error: e);
     }
   }
@@ -206,12 +247,16 @@ class _HomePageState extends State<HomePage> {
   // Mengekspor laporan PDF untuk bulan berjalan berdasarkan tanggal pinjam.
   Future<void> _exportPdfBulanIni() async {
     try {
+      final l10n = AppLocalizations.of(context)!;
       // Memicu export PDF bulan ini lewat service agar aturan laporan terpusat.
       final path = await _actions.exportPdfBulanIni(_controller.items);
-      _showInfo('Laporan PDF tersimpan di: $path');
+      _showInfo(l10n.msgPdfDone(path));
     } catch (e) {
-      // Menampilkan notifikasi error jika export PDF gagal.
-      _showError('Gagal export laporan PDF.');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        // Menampilkan notifikasi error jika export PDF gagal.
+        _showError(l10n.msgPdfFailed);
+      }
       await _actions.logError(action: 'ERROR PDF', error: e);
     }
   }
@@ -221,15 +266,16 @@ class _HomePageState extends State<HomePage> {
     // Mengambil data audit dari service agar sumber data konsisten.
     final logs = _actions.getAuditTrail();
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
     await showDialog<void>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Audit Trail'),
+          title: Text(l10n.auditTitle),
           content: SizedBox(
             width: double.maxFinite,
             child: logs.isEmpty
-                ? const Text('Belum ada log aktivitas.')
+                ? Text(l10n.auditEmpty)
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: logs.length,
@@ -270,7 +316,7 @@ class _HomePageState extends State<HomePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Tutup'),
+              child: Text(l10n.close),
             ),
           ],
         );
@@ -284,10 +330,39 @@ class _HomePageState extends State<HomePage> {
     _scaffoldKey.currentState?.openDrawer();
   }
 
+  // Mengembalikan label status terlokalisasi untuk chip filter status.
+  String _labelStatusFilter(AppLocalizations l10n, StatusFilter value) {
+    switch (value) {
+      case StatusFilter.semua:
+        return l10n.statusSemua;
+      case StatusFilter.dipinjam:
+        return l10n.statusDipinjam;
+      case StatusFilter.dikembalikan:
+        return l10n.statusDikembalikan;
+      case StatusFilter.terlambat:
+        return l10n.statusTerlambat;
+    }
+  }
+
+  // Mengembalikan label urut terlokalisasi untuk popup sort.
+  String _labelSortFilter(AppLocalizations l10n, SortFilter value) {
+    switch (value) {
+      case SortFilter.terbaru:
+        return l10n.sortTerbaru;
+      case SortFilter.jatuhTempoTerdekat:
+        return l10n.sortTempoTerdekat;
+      case SortFilter.jatuhTempoTerjauh:
+        return l10n.sortTempoTerjauh;
+      case SortFilter.namaAZ:
+        return l10n.sortNamaAZ;
+    }
+  }
+
   // Membangun tampilan utama halaman dashboard peminjaman.
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -297,6 +372,8 @@ class _HomePageState extends State<HomePage> {
           key: _scaffoldKey,
           backgroundColor: const Color(0xFFF3F5F9),
           drawer: OffcanvasMenu(
+            currentLocale: widget.currentLocale,
+            onChangeLocale: widget.onChangeLocale,
             onWaMassal: _kirimReminderWaMassal,
             onBackupJson: _backupData,
             onRestoreJson: _restoreData,
@@ -307,7 +384,10 @@ class _HomePageState extends State<HomePage> {
           body: SafeArea(
             child: Column(
               children: [
-                HomeTopBar(onOpenMenu: _openOffcanvas),
+                HomeTopBar(
+                  title: l10n.dashboardTitle,
+                  onOpenMenu: _openOffcanvas,
+                ),
                 const SizedBox(height: 11),
                 Expanded(
                   child: Container(
@@ -332,6 +412,8 @@ class _HomePageState extends State<HomePage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             HomeControlPanel(
+                              sectionTitle: l10n.borrowerSectionTitle,
+                              searchHint: l10n.searchHint,
                               filteredCount: filteredItems.length,
                               totalCount: _controller.items.length,
                               colorScheme: colorScheme,
@@ -343,10 +425,12 @@ class _HomePageState extends State<HomePage> {
                               },
                               statusFilter: _controller.statusFilter,
                               onSelectStatus: _controller.setStatusFilter,
-                              statusLabelBuilder: _controller.labelStatusFilter,
+                              statusLabelBuilder: (value) =>
+                                  _labelStatusFilter(l10n, value),
                               sortFilter: _controller.sortFilter,
                               onSelectSort: _controller.setSortFilter,
-                              sortLabelBuilder: _controller.labelSortFilter,
+                              sortLabelBuilder: (value) =>
+                                  _labelSortFilter(l10n, value),
                             ),
                             Expanded(
                               child: _controller.isLoading

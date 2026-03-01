@@ -4,6 +4,8 @@ import 'package:portaldata/display/home/home_controller.dart';
 class HomeControlPanel extends StatelessWidget {
   const HomeControlPanel({
     super.key,
+    required this.sectionTitle,
+    required this.searchHint,
     required this.filteredCount,
     required this.totalCount,
     required this.colorScheme,
@@ -18,6 +20,8 @@ class HomeControlPanel extends StatelessWidget {
     required this.sortLabelBuilder,
   });
 
+  final String sectionTitle;
+  final String searchHint;
   final int filteredCount;
   final int totalCount;
   final ColorScheme colorScheme;
@@ -41,9 +45,9 @@ class HomeControlPanel extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
           child: Row(
             children: [
-              const Text(
-                'Peminjam',
-                style: TextStyle(
+              Text(
+                sectionTitle,
+                style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF0F172A),
@@ -78,7 +82,7 @@ class HomeControlPanel extends StatelessWidget {
             // Memperbarui daftar saat query berubah agar hasil langsung terlihat.
             onChanged: onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Cari nama/barang/tanggal...',
+              hintText: searchHint,
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: searchController.text.isEmpty
                   ? null
