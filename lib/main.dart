@@ -53,6 +53,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  // Menyimpan key scaffold agar drawer/offcanvas bisa dibuka dari tombol header.
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   // Menyimpan daftar item peminjaman yang akan ditampilkan.
   final List<PeminjamanItem> _items = [];
   // Menyimpan query pencarian agar daftar bisa difilter realtime.
@@ -611,6 +613,94 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  // Membuka offcanvas dari sisi kiri saat tombol menu ditekan.
+  void _openOffcanvas() {
+    // Mengakses state scaffold untuk memicu animasi drawer.
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
+  // Membangun konten offcanvas berisi pintasan fitur data dan aksi cepat.
+  Widget _buildOffcanvasMenu() {
+    return Drawer(
+      width: 300,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Text(
+                'Menu Cepat',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                'Akses fitur penting dari panel samping.',
+                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: const Text('WA Massal'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _kirimReminderWaMassal();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: const Text('Backup JSON'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _backupData();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.restore_page_outlined),
+              title: const Text('Restore JSON'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _restoreData();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: const Text('Export CSV Bulan Ini'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _exportCsvBulanIni();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('Export PDF Bulan Ini'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _exportPdfBulanIni();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.history_edu_outlined),
+              title: const Text('Lihat Audit Trail'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _lihatAuditTrail();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // Mengembalikan label status untuk ditampilkan pada ChoiceChip.
   String _labelStatusFilter(_StatusFilter value) {
     switch (value) {
@@ -646,23 +736,43 @@ class _HomePageState extends State<HomePage> {
     final filteredItems = _buildFilteredSortedItems();
 
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: const Color(0xFFF3F5F9),
+      drawer: _buildOffcanvasMenu(),
       body: SafeArea(
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Center(
-                child: Text(
-                  'Dashboard',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Arial',
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
+              child: Row(
+                children: [
+                  Material(
+                    color: Colors.transparent,
+                    child: IconButton(
+                      onPressed: _openOffcanvas,
+                      icon: const Icon(
+                        Icons.menu_rounded,
+                        size: 28,
+                        color: Color(0xFF1E293B),
+                      ),
+                    ),
                   ),
-                ),
+                  const Expanded(
+                    child: Center(
+                      child: Text(
+                        'Dashboard',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Arial',
+                          fontSize: 36,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
             ),
             const SizedBox(height: 11),
