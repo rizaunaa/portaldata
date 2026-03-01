@@ -593,27 +593,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Menjalankan aksi menu data sesuai item yang dipilih user.
-  Future<void> _onDataMenuSelected(String value) async {
-    switch (value) {
-      case 'backup':
-        await _backupData();
-        break;
-      case 'restore':
-        await _restoreData();
-        break;
-      case 'csv':
-        await _exportCsvBulanIni();
-        break;
-      case 'pdf':
-        await _exportPdfBulanIni();
-        break;
-      case 'audit':
-        await _lihatAuditTrail();
-        break;
-    }
-  }
-
   // Membuka offcanvas dari sisi kiri saat tombol menu ditekan.
   void _openOffcanvas() {
     // Mengakses state scaffold untuk memicu animasi drawer.
@@ -755,56 +734,6 @@ class _HomePageState extends State<HomePage> {
                                     color: colorScheme.primary,
                                   ),
                                 ),
-                              ),
-                              const Spacer(),
-                              PopupMenuButton<String>(
-                                onSelected: _onDataMenuSelected,
-                                itemBuilder: (context) => const [
-                                  PopupMenuItem(
-                                    value: 'backup',
-                                    child: Text('Backup JSON'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'restore',
-                                    child: Text('Restore JSON'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'csv',
-                                    child: Text('Export CSV Bulan Ini'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'pdf',
-                                    child: Text('Export PDF Bulan Ini'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'audit',
-                                    child: Text('Lihat Audit Trail'),
-                                  ),
-                                ],
-                                child: Chip(
-                                  avatar: const Icon(
-                                    Icons.storage_rounded,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Data'),
-                                  backgroundColor: const Color(0xFFF1F5F9),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              FilledButton.icon(
-                                onPressed: _kirimReminderWaMassal,
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 10,
-                                  ),
-                                  backgroundColor: const Color(0xFF0F766E),
-                                ),
-                                icon: const Icon(
-                                  Icons.notifications_active_outlined,
-                                  size: 16,
-                                ),
-                                label: const Text('WA Massal'),
                               ),
                             ],
                           ),
