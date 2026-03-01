@@ -19,8 +19,9 @@ class PeminjamanService {
     for (final entry in _box.toMap().entries) {
       try {
         result.add(
-          PeminjamanItem.fromMap(Map<dynamic, dynamic>.from(entry.value))
-              .copyWith(hiveKey: entry.key),
+          PeminjamanItem.fromMap(
+            Map<dynamic, dynamic>.from(entry.value),
+          ).copyWith(hiveKey: entry.key),
         );
       } catch (_) {
         // Skip corrupted/legacy rows to keep app usable.
@@ -42,5 +43,18 @@ class PeminjamanService {
   Future<void> delete(PeminjamanItem item) async {
     if (item.hiveKey == null) return;
     await _box.delete(item.hiveKey);
+  }
+
+  // Mengganti seluruh data peminjaman dengan data hasil restore backup.
+  Future<List<PeminjamanItem>> replaceAll(List<PeminjamanItem> items) async {
+    // Menghapus semua data lama agar isi box sama persis dengan file restore.
+    await _box.clear();
+    final hasil = <PeminjamanItem>[];
+    // Menyimpan ulang item satu per satu sambil menempelkan key Hive baru.
+    for (final item in items) {
+      final key = await _box.add(item.toMap());
+      hasil.add(item.copyWith(hiveKey: key));
+    }
+    return hasil;
   }
 }

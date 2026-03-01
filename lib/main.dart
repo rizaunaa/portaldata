@@ -1,7 +1,10 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:portaldata/display/crudpinjam.dart';
 import 'package:portaldata/display/peminjaman.dart';
 import 'package:portaldata/display/status_peminjaman_dialog.dart';
+import 'package:portaldata/servis/audit_service.dart';
+import 'package:portaldata/servis/backup_laporan_service.dart';
 import 'package:portaldata/servis/pengingat_service.dart';
 import 'package:portaldata/servis/peminjaman_service.dart';
 import 'package:portaldata/splash.dart';
@@ -11,6 +14,8 @@ Future<void> main() async {
   // Menjalankan inisialisasi binding dan storage sebelum aplikasi dibuka.
   WidgetsFlutterBinding.ensureInitialized();
   await PeminjamanService.instance.init();
+  // Menyiapkan penyimpanan audit trail agar log aktivitas bisa dicatat.
+  await AuditService.instance.init();
   // Menyiapkan notifikasi dan sinkronisasi jadwal awal saat app pertama kali berjalan.
   await PengingatService.instance.init();
   await PengingatService.instance.sinkronkanSemuaPengingat(
@@ -93,6 +98,21 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  // Menampilkan snackbar informasi sederhana untuk feedback ke pengguna.
+  void _showInfo(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // Menampilkan snackbar error agar masalah tidak muncul sebagai crash.
+  void _showError(String message) {
+    // Menampilkan prefix Error agar pengguna paham bahwa aksi gagal.
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Error: $message')));
+  }
+
   // Mengambil semua data peminjaman dari penyimpanan lokal.
   Future<void> _loadItems() async {
     try {
@@ -103,6 +123,13 @@ class _HomePageState extends State<HomePage> {
           ..clear()
           ..addAll(savedItems);
       });
+    } catch (e) {
+      // Menampilkan notifikasi error saat baca data gagal.
+      if (mounted) _showError('Gagal memuat data peminjaman.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR LOAD',
+        description: e.toString(),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -114,71 +141,123 @@ class _HomePageState extends State<HomePage> {
 
   // Membuka form tambah peminjaman, lalu menyimpan hasil input ke daftar.
   Future<void> _tambahPinjam() async {
-    final result = await showTambahPinjamDialog(context);
-    if (result == null) return;
+    try {
+      final result = await showTambahPinjamDialog(context);
+      if (result == null) return;
 
-    final saved = await PeminjamanService.instance.add(result);
-    // Menjadwalkan pengingat H-1/H setelah item baru berhasil disimpan.
-    await PengingatService.instance.jadwalkanPengingatUntukItem(saved);
-    if (!mounted) return;
+      final saved = await PeminjamanService.instance.add(result);
+      // Menjadwalkan pengingat H-1/H setelah item baru berhasil disimpan.
+      await PengingatService.instance.jadwalkanPengingatUntukItem(saved);
+      await AuditService.instance.tambahLog(
+        action: 'TAMBAH',
+        description: 'Tambah pinjam: ${saved.nama} - ${saved.barang}',
+      );
+      if (!mounted) return;
 
-    setState(() {
-      _items.insert(0, saved);
-    });
+      setState(() {
+        _items.insert(0, saved);
+      });
+    } catch (e) {
+      // Menampilkan notifikasi error saat proses tambah gagal.
+      if (mounted) _showError('Gagal menambah data peminjaman.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR TAMBAH',
+        description: e.toString(),
+      );
+    }
   }
 
   // Membuka form edit dan memperbarui item yang dipilih.
   Future<void> _onEditItem(PeminjamanItem item) async {
-    final result = await showEditPinjamDialog(context, item);
-    if (result == null) return;
+    try {
+      final result = await showEditPinjamDialog(context, item);
+      if (result == null) return;
 
-    await PeminjamanService.instance.update(result);
-    // Menyesuaikan jadwal reminder setelah data item diperbarui.
-    if (result.sudahDikembalikan) {
-      await PengingatService.instance.batalkanPengingatUntukItem(result);
-    } else {
-      await PengingatService.instance.jadwalkanPengingatUntukItem(result);
+      await PeminjamanService.instance.update(result);
+      // Menyesuaikan jadwal reminder setelah data item diperbarui.
+      if (result.sudahDikembalikan) {
+        await PengingatService.instance.batalkanPengingatUntukItem(result);
+      } else {
+        await PengingatService.instance.jadwalkanPengingatUntukItem(result);
+      }
+      await AuditService.instance.tambahLog(
+        action: 'EDIT',
+        description: 'Edit pinjam: ${result.nama} - ${result.barang}',
+      );
+      if (!mounted) return;
+
+      final index = _items.indexWhere((e) => e.hiveKey == item.hiveKey);
+      if (index == -1) return;
+      setState(() {
+        _items[index] = result;
+      });
+    } catch (e) {
+      // Menampilkan notifikasi error saat proses edit gagal.
+      if (mounted) _showError('Gagal memperbarui data peminjaman.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR EDIT',
+        description: e.toString(),
+      );
     }
-    if (!mounted) return;
-
-    final index = _items.indexWhere((e) => e.hiveKey == item.hiveKey);
-    if (index == -1) return;
-    setState(() {
-      _items[index] = result;
-    });
   }
 
   // Membuka dialog status, lalu memperbarui status item jika disetujui.
   Future<void> _onTapItem(PeminjamanItem item) async {
-    final shouldUpdate = await showStatusPeminjamanDialog(context, item);
-    if (shouldUpdate != true) return;
+    try {
+      final shouldUpdate = await showStatusPeminjamanDialog(context, item);
+      if (shouldUpdate != true) return;
 
-    final updated = item.copyWith(status: 'Dikembalikan');
-    await PeminjamanService.instance.update(updated);
-    // Membatalkan pengingat karena item sudah dikembalikan.
-    await PengingatService.instance.batalkanPengingatUntukItem(updated);
-    if (!mounted) return;
+      final updated = item.copyWith(status: 'Dikembalikan');
+      await PeminjamanService.instance.update(updated);
+      // Membatalkan pengingat karena item sudah dikembalikan.
+      await PengingatService.instance.batalkanPengingatUntukItem(updated);
+      await AuditService.instance.tambahLog(
+        action: 'DIKEMBALIKAN',
+        description: 'Selesai: ${updated.nama} - ${updated.barang}',
+      );
+      if (!mounted) return;
 
-    final index = _items.indexWhere((e) => e.hiveKey == item.hiveKey);
-    if (index == -1) return;
-    setState(() {
-      _items[index] = updated;
-    });
+      final index = _items.indexWhere((e) => e.hiveKey == item.hiveKey);
+      if (index == -1) return;
+      setState(() {
+        _items[index] = updated;
+      });
+    } catch (e) {
+      // Menampilkan notifikasi error saat update status gagal.
+      if (mounted) _showError('Gagal memperbarui status peminjaman.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR STATUS',
+        description: e.toString(),
+      );
+    }
   }
 
   // Menampilkan konfirmasi hapus lalu menghapus item dari storage dan UI.
   Future<void> _onDeleteItem(PeminjamanItem item) async {
-    final shouldDelete = await showHapusPinjamDialog(context, item);
-    if (!shouldDelete) return;
+    try {
+      final shouldDelete = await showHapusPinjamDialog(context, item);
+      if (!shouldDelete) return;
 
-    // Membatalkan pengingat terlebih dahulu agar notifikasi item terhapus tidak muncul lagi.
-    await PengingatService.instance.batalkanPengingatUntukItem(item);
-    await PeminjamanService.instance.delete(item);
-    if (!mounted) return;
+      // Membatalkan pengingat terlebih dahulu agar notifikasi item terhapus tidak muncul lagi.
+      await PengingatService.instance.batalkanPengingatUntukItem(item);
+      await PeminjamanService.instance.delete(item);
+      await AuditService.instance.tambahLog(
+        action: 'HAPUS',
+        description: 'Hapus pinjam: ${item.nama} - ${item.barang}',
+      );
+      if (!mounted) return;
 
-    setState(() {
-      _items.removeWhere((e) => e.hiveKey == item.hiveKey);
-    });
+      setState(() {
+        _items.removeWhere((e) => e.hiveKey == item.hiveKey);
+      });
+    } catch (e) {
+      // Menampilkan notifikasi error saat proses hapus gagal.
+      if (mounted) _showError('Gagal menghapus data peminjaman.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR HAPUS',
+        description: e.toString(),
+      );
+    }
   }
 
   // Mengubah teks tanggal format `dd MMM yyyy` menjadi DateTime.
@@ -302,11 +381,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _kirimReminderWaMassal() async {
     final targets = _items.where(_perluReminderWaMassal).toList();
     if (targets.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak ada kandidat reminder WA saat ini.'),
-        ),
-      );
+      _showInfo('Tidak ada kandidat reminder WA saat ini.');
       return;
     }
 
@@ -340,13 +415,200 @@ class _HomePageState extends State<HomePage> {
     }
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Reminder WA dibuka untuk $berhasil dari ${targets.length} peminjam.',
-        ),
-      ),
+    _showInfo(
+      'Reminder WA dibuka untuk $berhasil dari ${targets.length} peminjam.',
     );
+    await AuditService.instance.tambahLog(
+      action: 'WA MASSAL',
+      description: 'WA massal: $berhasil/${targets.length} berhasil dibuka.',
+    );
+  }
+
+  // Mengekspor backup JSON dari seluruh data peminjaman saat ini.
+  Future<void> _backupData() async {
+    try {
+      final path = await BackupLaporanService.instance.exportBackupJson(_items);
+      _showInfo('Backup tersimpan di: $path');
+      await AuditService.instance.tambahLog(
+        action: 'BACKUP',
+        description: 'Backup JSON: $path',
+      );
+    } catch (e) {
+      // Menampilkan notifikasi error jika proses backup gagal.
+      _showError('Gagal membuat backup data.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR BACKUP',
+        description: e.toString(),
+      );
+    }
+  }
+
+  // Memulihkan data dari file backup JSON yang dipilih pengguna.
+  Future<void> _restoreData() async {
+    try {
+      final file = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      if (file == null || file.files.isEmpty) return;
+      final path = file.files.single.path;
+      if (path == null || path.isEmpty) return;
+
+      final imported = await BackupLaporanService.instance.importBackupJson(
+        path,
+      );
+      final saved = await PeminjamanService.instance.replaceAll(imported);
+      await PengingatService.instance.sinkronkanSemuaPengingat(saved);
+      await AuditService.instance.tambahLog(
+        action: 'RESTORE',
+        description: 'Restore JSON dari: $path (total ${saved.length} item)',
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(saved.reversed);
+      });
+      _showInfo('Restore berhasil: ${saved.length} data dimuat.');
+    } catch (e) {
+      // Menampilkan notifikasi error jika restore gagal.
+      if (mounted) _showError('Gagal restore data backup.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR RESTORE',
+        description: e.toString(),
+      );
+    }
+  }
+
+  // Mengekspor laporan CSV untuk bulan berjalan berdasarkan tanggal pinjam.
+  Future<void> _exportCsvBulanIni() async {
+    try {
+      final now = DateTime.now();
+      final path = await BackupLaporanService.instance.exportCsvBulanan(
+        items: _items,
+        month: now.month,
+        year: now.year,
+      );
+      _showInfo('Laporan CSV tersimpan di: $path');
+      await AuditService.instance.tambahLog(
+        action: 'EXPORT CSV',
+        description: 'Export CSV bulan ini: $path',
+      );
+    } catch (e) {
+      // Menampilkan notifikasi error jika export CSV gagal.
+      _showError('Gagal export laporan CSV.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR CSV',
+        description: e.toString(),
+      );
+    }
+  }
+
+  // Mengekspor laporan PDF untuk bulan berjalan berdasarkan tanggal pinjam.
+  Future<void> _exportPdfBulanIni() async {
+    try {
+      final now = DateTime.now();
+      final path = await BackupLaporanService.instance.exportPdfBulanan(
+        items: _items,
+        month: now.month,
+        year: now.year,
+      );
+      _showInfo('Laporan PDF tersimpan di: $path');
+      await AuditService.instance.tambahLog(
+        action: 'EXPORT PDF',
+        description: 'Export PDF bulan ini: $path',
+      );
+    } catch (e) {
+      // Menampilkan notifikasi error jika export PDF gagal.
+      _showError('Gagal export laporan PDF.');
+      await AuditService.instance.tambahLog(
+        action: 'ERROR PDF',
+        description: e.toString(),
+      );
+    }
+  }
+
+  // Menampilkan dialog sederhana berisi daftar log audit terbaru.
+  Future<void> _lihatAuditTrail() async {
+    final logs = AuditService.instance.getAll();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Audit Trail'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: logs.isEmpty
+                ? const Text('Belum ada log aktivitas.')
+                : ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: logs.length,
+                    separatorBuilder: (_, index) => const Divider(height: 12),
+                    itemBuilder: (context, index) {
+                      final log = logs[index];
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            log.action,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            log.description,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF334155),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            log.timestampIso,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Menjalankan aksi menu data sesuai item yang dipilih user.
+  Future<void> _onDataMenuSelected(String value) async {
+    switch (value) {
+      case 'backup':
+        await _backupData();
+        break;
+      case 'restore':
+        await _restoreData();
+        break;
+      case 'csv':
+        await _exportCsvBulanIni();
+        break;
+      case 'pdf':
+        await _exportPdfBulanIni();
+        break;
+      case 'audit':
+        await _lihatAuditTrail();
+        break;
+    }
   }
 
   // Mengembalikan label status untuk ditampilkan pada ChoiceChip.
@@ -459,6 +721,40 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               ),
                               const Spacer(),
+                              PopupMenuButton<String>(
+                                onSelected: _onDataMenuSelected,
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'backup',
+                                    child: Text('Backup JSON'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'restore',
+                                    child: Text('Restore JSON'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'csv',
+                                    child: Text('Export CSV Bulan Ini'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'pdf',
+                                    child: Text('Export PDF Bulan Ini'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'audit',
+                                    child: Text('Lihat Audit Trail'),
+                                  ),
+                                ],
+                                child: Chip(
+                                  avatar: const Icon(
+                                    Icons.storage_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Data'),
+                                  backgroundColor: const Color(0xFFF1F5F9),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               FilledButton.icon(
                                 onPressed: _kirimReminderWaMassal,
                                 style: FilledButton.styleFrom(
